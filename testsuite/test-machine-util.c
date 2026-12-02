@@ -494,6 +494,35 @@ test_suggest_disk_size (void)
 }
 
 static void
+test_describe_image (void)
+{
+  struct {
+    const char *build;
+    const char *expected;
+  } cases[] = {
+    { NULL, "Imported" },
+    { "", "Imported" },
+    { "nsl-machine-", "" },
+    { "nsl-machine--x86-64-r4", "" },
+    { "ubuntu:24.04", "ubuntu:24.04" },
+    { "nsl-machine-fedora-x86-64-r4", "Fedora" },
+    { "nsl-machine-debian-trixie-x86-64-r4", "Debian trixie" },
+    { "nsl-machine-debian--x86-64-r4", "Debian " },
+    { "nsl-machine-debian-", "Debian " },
+    { "nsl-machine-debian-trixie-bookworm-x86-64-r4", "Debian trixie-bookworm" },
+    { "nsl-machine-opensuse-tumbleweed-x86-64-r4", "openSUSE tumbleweed" },
+  };
+
+  for (guint i = 0; i < G_N_ELEMENTS (cases); i++)
+    {
+      g_autofree char *actual = NULL;
+
+      actual = ptyxis_machine_describe_image (cases[i].build);
+      g_assert_cmpstr (actual, ==, cases[i].expected);
+    }
+}
+
+static void
 test_requests (void)
 {
   PtyxisMachineRequests requests = { 0 };
@@ -525,6 +554,7 @@ main (int argc,
   g_test_add_func ("/Ptyxis/MachineUtil/compose-host-path", test_compose_host_path);
   g_test_add_func ("/Ptyxis/MachineUtil/export-file-name", test_export_file_name);
   g_test_add_func ("/Ptyxis/MachineUtil/suggest-import-name", test_suggest_import_name);
+  g_test_add_func ("/Ptyxis/MachineUtil/describe-image", test_describe_image);
 
   g_test_add_func ("/Ptyxis/MachineUtil/logs-argv", test_logs_argv);
   g_test_add_func ("/Ptyxis/MachineUtil/recover-argv", test_recover_argv);
