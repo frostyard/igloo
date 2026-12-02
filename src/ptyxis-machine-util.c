@@ -422,9 +422,7 @@ ptyxis_machine_describe_image (const char *build)
   g_autofree char *rest = NULL;
   g_auto(GStrv) parts = NULL;
   g_autofree char *distro = NULL;
-  g_autofree char *release = NULL;
   char *arch;
-  guint n_parts;
 
   if (build == NULL || build[0] == 0)
     return g_strdup (_("Imported"));
@@ -439,17 +437,17 @@ ptyxis_machine_describe_image (const char *build)
     *arch = 0;
 
   parts = g_strsplit (rest, "-", 2);
-  n_parts = g_strv_length (parts);
+
+  if (parts[0] == NULL)
+    return g_strdup ("");
 
   /* openSUSE builds name the variant first, such as "opensuse-tumbleweed" */
   distro = pretty_distribution (parts[0]);
 
-  if (n_parts < 2)
+  if (parts[1] == NULL)
     return g_steal_pointer (&distro);
 
-  release = g_strdup (parts[1]);
-
-  return g_strdup_printf ("%s %s", distro, release);
+  return g_strdup_printf ("%s %s", distro, parts[1]);
 }
 
 /**
