@@ -504,12 +504,15 @@ test_describe_image (void)
     { "", "Imported" },
     { "nsl-machine-", "" },
     { "nsl-machine--x86-64-r4", "" },
+    { "nsl-machine--foo", " foo" },
     { "ubuntu:24.04", "ubuntu:24.04" },
     { "nsl-machine-fedora-x86-64-r4", "Fedora" },
     { "nsl-machine-debian-trixie-x86-64-r4", "Debian trixie" },
     { "nsl-machine-debian--x86-64-r4", "Debian " },
     { "nsl-machine-debian-", "Debian " },
     { "nsl-machine-debian-trixie-bookworm-x86-64-r4", "Debian trixie-bookworm" },
+    /* Records the current "openSUSE tumbleweed" label; changing it is a
+     * separate behavior change */
     { "nsl-machine-opensuse-tumbleweed-x86-64-r4", "openSUSE tumbleweed" },
   };
 
