@@ -441,7 +441,18 @@ ptyxis_machine_describe_image (const char *build)
   if (parts[0] == NULL)
     return g_strdup ("");
 
-  /* openSUSE builds name the variant first, such as "opensuse-tumbleweed" */
+  /* nsl names an openSUSE image "opensuse-VARIANT": the variant is the
+   * release for Leap, and "tumbleweed" is a rolling release with no number. */
+  if (g_strcmp0 (parts[0], "opensuse") == 0 &&
+      parts[1] != NULL && parts[1][0] != 0)
+    {
+      if (g_strcmp0 (parts[1], "tumbleweed") == 0)
+        return pretty_distribution ("opensuse-tumbleweed");
+
+      distro = pretty_distribution ("opensuse-leap");
+      return g_strdup_printf ("%s %s", distro, parts[1]);
+    }
+
   distro = pretty_distribution (parts[0]);
 
   if (parts[1] == NULL)
@@ -462,6 +473,7 @@ ptyxis_machine_describe_selectors (const char * const *selectors)
   g_autoptr(GString) str = g_string_new (NULL);
   g_auto(GStrv) first = NULL;
   g_autofree char *distro = NULL;
+  g_autofree char *variant = NULL;
 
   if (selectors == NULL || selectors[0] == NULL)
     return g_strdup ("");
@@ -469,10 +481,34 @@ ptyxis_machine_describe_selectors (const char * const *selectors)
   first = g_strsplit (selectors[0], ":", 2);
   distro = pretty_distribution (first[0]);
 
-  g_string_append (str, distro);
+  /* An openSUSE selector names the variant after the colon: the variant is
+   * the release for Leap, and "tumbleweed" is a rolling release with no
+   * number.  opensuse-tumbleweed:TAG carries a tag that the label drops. */
+  if (g_strcmp0 (first[0], "opensuse") == 0 &&
+      first[1] != NULL && first[1][0] != 0)
+    {
+      if (g_strcmp0 (first[1], "tumbleweed") == 0)
+        {
+          variant = pretty_distribution ("opensuse-tumbleweed");
+          g_string_append (str, variant);
+        }
+      else
+        {
+          variant = pretty_distribution ("opensuse-leap");
+          g_string_append_printf (str, "%s %s", variant, first[1]);
+        }
+    }
+  else if (g_strcmp0 (first[0], "opensuse-tumbleweed") == 0)
+    {
+      g_string_append (str, distro);
+    }
+  else
+    {
+      g_string_append (str, distro);
 
-  if (first[1] != NULL)
-    g_string_append_printf (str, " %s", first[1]);
+      if (first[1] != NULL)
+        g_string_append_printf (str, " %s", first[1]);
+    }
 
   if (selectors[1] != NULL)
     {

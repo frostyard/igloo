@@ -69,6 +69,19 @@ size, so that Igloo can show the size of a VM's data disk and grow it.
 introduced `--json`; with an older nsl, machines still open from the New Tab
 menu, but the Machines page asks the user to update.
 
+### Image labels
+
+The Machines page labels an image from its nsl build ID
+`nsl-machine-<distribution>-<variant>-<arch>-<revision>` and from the image's
+selectors. An openSUSE build names its variant after `opensuse-`:
+`nsl-machine-opensuse-tumbleweed-…` is *openSUSE Tumbleweed*, and any other
+variant is the Leap release, so `nsl-machine-opensuse-16.0-…` is *openSUSE
+Leap 16.0*. A selector follows the same rule: `opensuse:tumbleweed` and
+`opensuse-tumbleweed:<tag>` are *openSUSE Tumbleweed* (the tag is dropped),
+and `opensuse:<release>` and `opensuse-leap:<release>` are *openSUSE Leap
+<release>*. The first selector names the image; the selectors after it are
+listed in parentheses in their order.
+
 ### Window side
 
 - **New Tab menu.** The dropdown next to the new tab button lists nsl

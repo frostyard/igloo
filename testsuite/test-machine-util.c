@@ -511,9 +511,8 @@ test_describe_image (void)
     { "nsl-machine-debian--x86-64-r4", "Debian " },
     { "nsl-machine-debian-", "Debian " },
     { "nsl-machine-debian-trixie-bookworm-x86-64-r4", "Debian trixie-bookworm" },
-    /* Records the current "openSUSE tumbleweed" label; changing it is a
-     * separate behavior change */
-    { "nsl-machine-opensuse-tumbleweed-x86-64-r4", "openSUSE tumbleweed" },
+    { "nsl-machine-opensuse-tumbleweed-x86-64-r5", "openSUSE Tumbleweed" },
+    { "nsl-machine-opensuse-16.0-x86-64-r2", "openSUSE Leap 16.0" },
   };
 
   for (guint i = 0; i < G_N_ELEMENTS (cases); i++)
@@ -521,6 +520,31 @@ test_describe_image (void)
       g_autofree char *actual = NULL;
 
       actual = ptyxis_machine_describe_image (cases[i].build);
+      g_assert_cmpstr (actual, ==, cases[i].expected);
+    }
+}
+
+static void
+test_describe_selectors (void)
+{
+  struct {
+    const char *selectors[3];
+    const char *expected;
+  } cases[] = {
+    { { "opensuse:tumbleweed", "opensuse-tumbleweed:rolling", NULL },
+      "openSUSE Tumbleweed (opensuse-tumbleweed:rolling)" },
+    { { "opensuse:16.0", "opensuse-leap:16.0", NULL },
+      "openSUSE Leap 16.0 (opensuse-leap:16.0)" },
+    { { "opensuse-leap:16.0", NULL, NULL }, "openSUSE Leap 16.0" },
+    { { "opensuse-tumbleweed:rolling", NULL, NULL }, "openSUSE Tumbleweed" },
+    { { "debian:trixie", "debian:13", NULL }, "Debian trixie (debian:13)" },
+  };
+
+  for (guint i = 0; i < G_N_ELEMENTS (cases); i++)
+    {
+      g_autofree char *actual = NULL;
+
+      actual = ptyxis_machine_describe_selectors (cases[i].selectors);
       g_assert_cmpstr (actual, ==, cases[i].expected);
     }
 }
@@ -558,6 +582,7 @@ main (int argc,
   g_test_add_func ("/Ptyxis/MachineUtil/export-file-name", test_export_file_name);
   g_test_add_func ("/Ptyxis/MachineUtil/suggest-import-name", test_suggest_import_name);
   g_test_add_func ("/Ptyxis/MachineUtil/describe-image", test_describe_image);
+  g_test_add_func ("/Ptyxis/MachineUtil/describe-selectors", test_describe_selectors);
 
   g_test_add_func ("/Ptyxis/MachineUtil/logs-argv", test_logs_argv);
   g_test_add_func ("/Ptyxis/MachineUtil/recover-argv", test_recover_argv);
