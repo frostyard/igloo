@@ -536,6 +536,7 @@ test_describe_selectors (void)
     { { "opensuse:16.0", "opensuse-leap:16.0", NULL },
       "openSUSE Leap 16.0 (opensuse-leap:16.0)" },
     { { "opensuse-leap:16.0", NULL, NULL }, "openSUSE Leap 16.0" },
+    { { "opensuse-tumbleweed:rolling", NULL, NULL }, "openSUSE Tumbleweed" },
     { { "debian:trixie", "debian:13", NULL }, "Debian trixie (debian:13)" },
   };
 

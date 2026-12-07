@@ -447,9 +447,10 @@ ptyxis_machine_describe_image (const char *build)
       parts[1] != NULL && parts[1][0] != 0)
     {
       if (g_strcmp0 (parts[1], "tumbleweed") == 0)
-        return g_strdup ("openSUSE Tumbleweed");
+        return pretty_distribution ("opensuse-tumbleweed");
 
-      return g_strdup_printf ("openSUSE Leap %s", parts[1]);
+      distro = pretty_distribution ("opensuse-leap");
+      return g_strdup_printf ("%s %s", distro, parts[1]);
     }
 
   distro = pretty_distribution (parts[0]);
@@ -472,6 +473,7 @@ ptyxis_machine_describe_selectors (const char * const *selectors)
   g_autoptr(GString) str = g_string_new (NULL);
   g_auto(GStrv) first = NULL;
   g_autofree char *distro = NULL;
+  g_autofree char *variant = NULL;
 
   if (selectors == NULL || selectors[0] == NULL)
     return g_strdup ("");
@@ -486,13 +488,19 @@ ptyxis_machine_describe_selectors (const char * const *selectors)
       first[1] != NULL && first[1][0] != 0)
     {
       if (g_strcmp0 (first[1], "tumbleweed") == 0)
-        g_string_append (str, "openSUSE Tumbleweed");
+        {
+          variant = pretty_distribution ("opensuse-tumbleweed");
+          g_string_append (str, variant);
+        }
       else
-        g_string_append_printf (str, "openSUSE Leap %s", first[1]);
+        {
+          variant = pretty_distribution ("opensuse-leap");
+          g_string_append_printf (str, "%s %s", variant, first[1]);
+        }
     }
   else if (g_strcmp0 (first[0], "opensuse-tumbleweed") == 0)
     {
-      g_string_append (str, "openSUSE Tumbleweed");
+      g_string_append (str, distro);
     }
   else
     {
