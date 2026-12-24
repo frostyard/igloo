@@ -235,7 +235,7 @@ ptyxis_machine_create_dialog_list_images_cb (GObject      *object,
       g_variant_unref (dict);
 
       if (!g_variant_dict_lookup (d, "selectors", "^a&s", &selectors) ||
-          selectors == NULL || selectors[0] == NULL)
+          selectors == NULL || selectors[0] == NULL || selectors[0][0] == 0)
         continue;
 
       g_variant_dict_lookup (d, "build", "&s", &build);

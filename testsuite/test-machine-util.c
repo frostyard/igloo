@@ -538,6 +538,7 @@ test_describe_selectors (void)
     { { "opensuse-leap:16.0", NULL, NULL }, "openSUSE Leap 16.0" },
     { { "opensuse-tumbleweed:rolling", NULL, NULL }, "openSUSE Tumbleweed" },
     { { "debian:trixie", "debian:13", NULL }, "Debian trixie (debian:13)" },
+    { { "", "other", NULL }, "" },
   };
 
   for (guint i = 0; i < G_N_ELEMENTS (cases); i++)

@@ -475,7 +475,7 @@ ptyxis_machine_describe_selectors (const char * const *selectors)
   g_autofree char *distro = NULL;
   g_autofree char *variant = NULL;
 
-  if (selectors == NULL || selectors[0] == NULL)
+  if (selectors == NULL || selectors[0] == NULL || selectors[0][0] == 0)
     return g_strdup ("");
 
   first = g_strsplit (selectors[0], ":", 2);
