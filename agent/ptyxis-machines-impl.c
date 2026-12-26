@@ -21,8 +21,6 @@
 #include "config.h"
 
 #include <errno.h>
-#include <limits.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include <glib/gstdio.h>
@@ -678,6 +676,32 @@ check_config_output (PtyxisIpcMachines     *machines,
   g_dbus_method_invocation_return_error_literal (invocation, G_IO_ERROR, G_IO_ERROR_INVALID_DATA, message);
 }
 
+/* Follows the symlinks at @path, such as one managed by a dotfiles tool, so
+ * that a write goes through them. realpath() would not do: the file a link
+ * points to need not exist yet.
+ */
+static char *
+resolve_links (const char *path)
+{
+  char *target = g_strdup (path);
+
+  /* As many links as the kernel follows */
+  for (guint i = 0; i < 40; i++)
+    {
+      g_autofree char *link = g_file_read_link (target, NULL);
+      g_autofree char *dir = NULL;
+
+      if (link == NULL)
+        break;
+
+      dir = g_path_get_dirname (target);
+      g_free (target);
+      target = g_path_is_absolute (link) ? g_strdup (link) : g_build_filename (dir, link, NULL);
+    }
+
+  return target;
+}
+
 static gboolean
 ptyxis_machines_impl_handle_set_config (PtyxisIpcMachines     *machines,
                                         GDBusMethodInvocation *invocation,
@@ -691,7 +715,6 @@ ptyxis_machines_impl_handle_set_config (PtyxisIpcMachines     *machines,
   g_autofree char *previous = NULL;
   g_autofree char *contents = NULL;
   g_autofree char *dir = NULL;
-  char resolved[PATH_MAX];
   PtyxisConfigRestore *restore;
   gboolean existed;
 
@@ -703,11 +726,7 @@ ptyxis_machines_impl_handle_set_config (PtyxisIpcMachines     *machines,
 
   path = ptyxis_machines_impl_dup_config_path ();
 
-  /* Write through a symlink, such as one managed by a dotfiles tool */
-  if (g_file_test (path, G_FILE_TEST_IS_SYMLINK) && realpath (path, resolved) != NULL)
-    target = g_strdup (resolved);
-  else
-    target = g_strdup (path);
+  target = resolve_links (path);
 
   existed = g_file_test (target, G_FILE_TEST_EXISTS);
 
