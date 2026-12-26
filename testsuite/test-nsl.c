@@ -22,6 +22,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include <glib/gstdio.h>
 
@@ -564,12 +565,66 @@ test_nsl_translate_directory (void)
   g_assert_cmpstr (translated, ==, expected_project);
   g_clear_pointer (&translated, g_free);
 
+  /* HOME is a symlink, as /home is on atomic hosts: the resolved spelling
+   * of a directory translates the same way
+   */
+  {
+    g_autofree char *real_project = g_build_filename (resolved, "src", "project", NULL);
+
+    g_assert_cmpstr (resolved, !=, home);
+    translated = ptyxis_nsl_translate_directory (real_project);
+    g_assert_cmpstr (translated, ==, expected_project);
+    g_clear_pointer (&translated, g_free);
+  }
+
   /* Not shared with machines */
   translated = ptyxis_nsl_translate_directory ("/usr/share");
   g_assert_null (translated);
 
   translated = ptyxis_nsl_translate_directory ("relative/path");
   g_assert_null (translated);
+}
+
+static void
+test_nsl_translate_mnt (void)
+{
+  g_autofree char *expected = NULL;
+  g_autofree char *translated = NULL;
+  char resolved[4096];
+
+  if (!g_file_test ("/mnt", G_FILE_TEST_IS_DIR))
+    {
+      g_test_skip ("this computer has no /mnt");
+      return;
+    }
+
+  g_assert_nonnull (realpath ("/mnt", resolved));
+  expected = g_strconcat ("/mnt/host", resolved, "/disk/project", NULL);
+
+  translated = ptyxis_nsl_translate_directory ("/mnt/disk/project");
+  g_assert_cmpstr (translated, ==, expected);
+}
+
+static void
+test_nsl_translate_media (void)
+{
+  g_autofree char *media = g_build_filename ("/run/media", g_get_user_name (), NULL);
+  g_autofree char *disk = g_build_filename (media, "test-nsl-disk", NULL);
+  g_autofree char *expected = g_strconcat ("/mnt/host", disk, NULL);
+  g_autofree char *translated = NULL;
+
+  /* Only the build sandbox has a /run of its own to create these in */
+  if (!g_file_test ("/.flatpak-info", G_FILE_TEST_EXISTS) ||
+      g_mkdir_with_parents (disk, 0700) != 0)
+    {
+      g_test_skip ("cannot create removable media here");
+      return;
+    }
+
+  translated = ptyxis_nsl_translate_directory (disk);
+  g_assert_cmpstr (translated, ==, expected);
+
+  g_assert_cmpint (g_rmdir (disk), ==, 0);
 }
 
 static void
@@ -590,6 +645,27 @@ test_nsl_guest_directory (void)
   g_assert_cmpstr (dir, ==, "/mnt/host/var/home/u/src");
   g_clear_pointer (&dir, g_free);
   g_assert_null (ptyxis_nsl_container_dup_guest_directory (isolated, "/mnt/host/var/home/u/src"));
+
+  /* A host directory in a shared tree is below /mnt/host, but an isolated
+   * machine shares nothing, so it gets the directory as a machine path
+   */
+  {
+    g_autofree char *project = g_build_filename (g_get_home_dir (), "src", "project", NULL);
+    g_autofree char *expected = NULL;
+    char resolved[4096];
+
+    g_assert_cmpint (g_mkdir_with_parents (project, 0700), ==, 0);
+    g_assert_nonnull (realpath (project, resolved));
+    expected = g_strconcat ("/mnt/host", resolved, NULL);
+
+    dir = ptyxis_nsl_container_dup_guest_directory (shared, project);
+    g_assert_cmpstr (dir, ==, expected);
+    g_clear_pointer (&dir, g_free);
+
+    dir = ptyxis_nsl_container_dup_guest_directory (isolated, project);
+    g_assert_cmpstr (dir, ==, project);
+    g_clear_pointer (&dir, g_free);
+  }
 
   /* Host directories that are not shared are tried as machine paths */
   dir = ptyxis_nsl_container_dup_guest_directory (shared, "/usr/share");
@@ -746,15 +822,23 @@ int
 main (int argc,
       char *argv[])
 {
+  g_autofree char *root = NULL;
   g_autofree char *home = NULL;
+  g_autofree char *real_home = NULL;
   int ret;
 
   if (g_getenv ("G_TEST_SRCDIR") == NULL)
     g_error ("G_TEST_SRCDIR must be set!");
 
-  /* Directory translation shares the home directory; use one of our own */
-  home = g_dir_make_tmp ("test-nsl-XXXXXX", NULL);
-  g_assert_nonnull (home);
+  /* Directory translation shares the home directory; use one of our own,
+   * reached through a symlink
+   */
+  root = g_dir_make_tmp ("test-nsl-XXXXXX", NULL);
+  g_assert_nonnull (root);
+  real_home = g_build_filename (root, "var-home", NULL);
+  home = g_build_filename (root, "home", NULL);
+  g_assert_cmpint (g_mkdir (real_home, 0700), ==, 0);
+  g_assert_cmpint (symlink ("var-home", home), ==, 0);
   g_setenv ("HOME", home, TRUE);
 
   g_test_init (&argc, &argv, NULL);
@@ -773,6 +857,8 @@ main (int argc,
   g_test_add_func ("/Ptyxis/Nsl/unit-states", test_nsl_unit_states);
   g_test_add_func ("/Ptyxis/Nsl/translate-uri", test_nsl_translate_uri);
   g_test_add_func ("/Ptyxis/Nsl/translate-directory", test_nsl_translate_directory);
+  g_test_add_func ("/Ptyxis/Nsl/translate-mnt", test_nsl_translate_mnt);
+  g_test_add_func ("/Ptyxis/Nsl/translate-media", test_nsl_translate_media);
   g_test_add_func ("/Ptyxis/Nsl/guest-directory", test_nsl_guest_directory);
   g_test_add_func ("/Ptyxis/Nsl/apply-settings", test_nsl_apply_settings);
   g_test_add_func ("/Ptyxis/Nsl/apply-settings-invalid", test_nsl_apply_settings_invalid);
@@ -785,7 +871,9 @@ main (int argc,
 
     g_rmdir (project);
     g_rmdir (src);
-    g_rmdir (home);
+    g_unlink (home);
+    g_rmdir (real_home);
+    g_rmdir (root);
   }
 
   return ret;
