@@ -50,7 +50,9 @@ Igloo adds to the agent:
   runs short nsl commands for the Preferences page.
   Writes keep the file's comments and are checked with `nsl config`; the
   previous file is restored when nsl rejects the new one, and when
-  `nsl config` cannot run.
+  `nsl config` cannot run. A file it cannot read is left alone, and a
+  symlinked `nsl.conf` stays a link: the write goes to the file it points
+  to, also when that file does not exist yet.
 
 The agent looks for nsl on `PATH`, then in `~/.local/bin`,
 `/home/linuxbrew/.linuxbrew/bin`, `~/.linuxbrew/bin`, `/usr/local/bin` and

@@ -283,6 +283,32 @@ test_config_symlink (void)
 }
 
 static void
+test_config_symlink_new_target (void)
+{
+  g_autofree char *dotfiles = g_build_filename (root, "new-dotfiles.conf", NULL);
+  g_autoptr(GError) error = NULL;
+  g_autofree char *accepted = NULL;
+
+  /* The link is there before the file it points to */
+  g_assert_cmpint (symlink ("../../new-dotfiles.conf", conf), ==, 0);
+
+  error = set_config ("vm.memory", "9999");
+  assert_rejected (error);
+  g_assert_true (g_file_test (conf, G_FILE_TEST_IS_SYMLINK));
+  g_assert_false (g_file_test (dotfiles, G_FILE_TEST_EXISTS));
+  g_clear_error (&error);
+
+  error = set_config ("vm.memory", "6");
+  g_assert_no_error (error);
+  g_assert_true (g_file_test (conf, G_FILE_TEST_IS_SYMLINK));
+  accepted = read_file (dotfiles);
+  g_assert_nonnull (strstr (accepted, "memory=6"));
+
+  g_assert_cmpint (g_unlink (conf), ==, 0);
+  g_assert_cmpint (g_unlink (dotfiles), ==, 0);
+}
+
+static void
 test_config_unreadable (void)
 {
   g_autoptr(GError) error = NULL;
@@ -475,6 +501,7 @@ main (int argc,
   g_test_add_func ("/Ptyxis/NslAgent/config-rejected-new-file", test_config_rejected_new_file);
   g_test_add_func ("/Ptyxis/NslAgent/config-check-cannot-run", test_config_check_cannot_run);
   g_test_add_func ("/Ptyxis/NslAgent/config-symlink", test_config_symlink);
+  g_test_add_func ("/Ptyxis/NslAgent/config-symlink-new-target", test_config_symlink_new_target);
   g_test_add_func ("/Ptyxis/NslAgent/config-unreadable", test_config_unreadable);
   g_test_add_func ("/Ptyxis/NslAgent/guest-script", test_guest_script);
   ret = g_test_run ();
