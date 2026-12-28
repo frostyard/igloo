@@ -45,7 +45,7 @@ migration and has no native import or Files extension.
 | --- | --- | --- |
 | `make verify` | `scripts/check-template.mjs` and the Node tests in `test/` | Node 22 or later (`mise install`) |
 | `make test` | flatpak-builder builds the dependencies into `build-dir` (`--stop-at=ptyxis`); then, inside that build environment, `meson setup _build` and `meson test` build Igloo and run `testsuite/` | flatpak, flatpak-builder and the GNOME 51 SDK |
-| `make test-native` | Builds the unsigned Debian binary package and runs Meson tests with `-Dsnow-terminal=true`, including the dconf import and Files provider tests | Debian Forky and `debian/control` build dependencies |
+| `make test-native` | Builds the unsigned Debian binary package and runs Meson tests with `-Dsnow-terminal=true`, including the dconf import, CLI help and Files provider tests | Debian Forky without Ptyxis installed, and `debian/control` build dependencies |
 | `make check` | `verify` | as `verify` |
 | `make ci` | `verify`, `corrections-base` (with `BASE`), `test` and `test-native` | all of the above |
 
@@ -146,7 +146,8 @@ which also sets the application and GSettings IDs to
 upstream's names.
 
 Build and test the native package in a Debian Forky environment with the
-repository's build dependencies:
+repository's build dependencies and without Ptyxis installed. The migration
+test checks that importing works without the old GSettings schema:
 
 ```bash
 apt-get update

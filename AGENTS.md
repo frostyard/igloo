@@ -39,8 +39,9 @@ them rather than improvising, whichever agent you are. Start a new one from
   `X-Flatpak-RenamedFrom` and `<replaces>` entries in `data/`, and the
   end-of-life image step in `.github/workflows/flatpak.yml`. `main()` runs
   the old Igloo ID migration on the Flatpak path, or
-  `src/ptyxis-native-migration.c` on the Snow path. Both run before early
-  option handling and before any consumer of settings or files under `APP_ID`.
+  `src/ptyxis-native-migration.c` on the Snow path, before early option
+  handling. A change that reads or writes settings or files under `APP_ID`
+  must keep the applicable migration before it.
 - **Upstream files stay.** `README.ptyxis.md`, `NEWS`, `ptyxis.doap`,
   `org.gnome.Ptyxis.Devel.json`, `.gitlab-ci.yml`, `.gitlab/`, `.foundry/`,
   `subprojects/`, `man/` and `po/` come from Ptyxis. Do not delete or rewrite

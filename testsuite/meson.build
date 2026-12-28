@@ -40,6 +40,10 @@ foreach test, params: testsuite
 endforeach
 
 if app_is_snow_terminal
+  test('native-command-help', find_program('xvfb-run'),
+    args: ['-a', find_program('python3').full_path(), files('test-native-help.py'), app_exe],
+    env: test_env + ['LC_ALL=C', 'GTK_A11Y=none'],
+  )
   native_migration_test = executable('test-native-migration',
     ['test-native-migration.c', '../src/ptyxis-native-migration.c'],
     dependencies: dconf,

@@ -1183,20 +1183,20 @@ ptyxis_application_init (PtyxisApplication *self)
   g_string_append_c (summary, '\n');
   g_string_append_c (summary, '\n');
   g_string_append_printf (summary, "  %s\n", _("Run Separate Instance"));
-  g_string_append (summary, "    ptyxis -s\n");
+  g_string_append (summary, "    " APP_BINARY " -s\n");
 
   g_string_append_c (summary, '\n');
   g_string_append_printf (summary, "  %s\n", _("Open Preferences"));
-  g_string_append (summary, "    ptyxis --preferences\n");
+  g_string_append (summary, "    " APP_BINARY " --preferences\n");
 
   g_string_append_c (summary, '\n');
   g_string_append_printf (summary, "  %s\n", _("Run Custom Command in New Window"));
-  g_string_append (summary, "    ptyxis -x \"bash -c 'sleep 3'\"\n");
-  g_string_append (summary, "    ptyxis -- bash -c 'sleep 3'\n");
+  g_string_append (summary, "    " APP_BINARY " -x \"bash -c 'sleep 3'\"\n");
+  g_string_append (summary, "    " APP_BINARY " -- bash -c 'sleep 3'\n");
 
   g_string_append_c (summary, '\n');
   g_string_append_printf (summary, "  %s\n", _("Import a custom palette"));
-  g_string_append (summary, "    ptyxis --import-palette my.palette");
+  g_string_append (summary, "    " APP_BINARY " --import-palette my.palette");
 
   g_application_set_option_context_parameter_string (G_APPLICATION (self), _("[-- COMMAND ARGUMENTS]"));
   g_application_add_main_option_entries (G_APPLICATION (self), main_entries);
