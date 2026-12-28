@@ -2,8 +2,13 @@
 
 ## Supported versions
 
-Only the latest release gets fixes: the latest `v*` tag, which the
-Frostyard Flatpak remote serves as `latest`. Update with `flatpak update`.
+Fixes go to the latest release of each format:
+
+- **Flatpak:** the latest `v*` tag, served as `latest` by the Frostyard
+  Flatpak remote. Update with `flatpak update`.
+- **Debian Forky:** the newest version of `frostyard-igloo-terminal`
+  published in Frostyard's `forky/main` APT repository.
+
 Older releases and builds from pull requests get no fixes.
 
 Igloo is based on Ptyxis. A vulnerability that is also in Ptyxis upstream

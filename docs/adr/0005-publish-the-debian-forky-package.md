@@ -14,8 +14,8 @@ release path to Frostyard's APT repository before Snow can select it.
 A maintainer runs `deb.yml` on `main` to build and test the Forky package,
 attest the `.deb`, attach it to a `deb-*` GitHub release and ask
 `frostyard/apt-publisher` to publish it. The package carries a `~deb14`
-version marker, and the producer is registered only for `forky/main` with
-provenance from `deb.yml` at `refs/heads/main`.
+version marker. Publication requires an apt-publisher registration limited to
+`forky/main` that requires provenance from `deb.yml` at `refs/heads/main`.
 
 ## Consequences
 
