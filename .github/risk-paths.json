@@ -18,6 +18,16 @@
       "why": "publication: builds, pushes and attests the Flatpak OCI image that the Frostyard remote serves on v* tags"
     },
     {
+      "glob": ".github/workflows/deb.yml",
+      "level": "L1",
+      "why": "publication: attests and releases the native package and requests Frostyard APT publication"
+    },
+    {
+      "glob": "debian/**",
+      "level": "L1",
+      "why": "publication: native package version, dependencies, build rules and installation metadata"
+    },
+    {
       "glob": "org.frostyard.Igloo.json",
       "level": "L1",
       "why": "publication: the Flatpak manifest that releases build, with the pinned sources and checksums of its dependencies"

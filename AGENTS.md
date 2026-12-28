@@ -122,32 +122,39 @@ by hand (`make verify` checks their hashes). `scripts/check-template.mjs` and
 - Product code is C (`src/`, `agent/`), meson, GTK UI files and data. Build
   outputs (`build-dir/`, `_build/`, `.flatpak-builder/`, `repo/`, bundles)
   stay out of git (`.gitignore`).
-- A release is a `v*` tag: `.github/workflows/flatpak.yml` builds the
+- A Flatpak release is a `v*` tag: `.github/workflows/flatpak.yml` builds the
   Flatpak, pushes the OCI image to `ghcr.io/frostyard/igloo`, attests it and
   moves `latest`, which the Frostyard remote serves. Pushes to `main` publish
   nothing. Only the maintainer tags.
+  The maintainer runs `deb.yml` on `main` to build and attest the Forky
+  package and request publication from apt-publisher.
 - Report problems with Ptyxis itself upstream; this repository holds the
   nsl features and the Igloo name.
 
 ## Releases and dependencies
 
-- **Tag format:** `v<major>.<minor>`, as Ptyxis numbers its releases
-  (tags `v50.2` and `v51.0`). The tags have no GitHub release.
+- **Tag format:** Flatpak uses `v<major>.<minor>`, as Ptyxis numbers its
+  releases (tags `v50.2` and `v51.0`); those tags have no GitHub release.
+  The Debian workflow creates a GitHub release with `deb-` followed by the
+  changelog version without its `~deb14` suffix.
 - **How a release starts:** the push of a `v*` tag runs
   `.github/workflows/flatpak.yml`: it builds and tests the Flatpak, pushes
   the OCI image to `ghcr.io/frostyard/igloo`, attests it, moves `latest`,
   publishes the end-of-life image for the previous ID and asks
   frostyard/flatpak-index to refresh
-  ([build and release](docs/design/build-and-release.md)).
+  ([build and release](docs/design/build-and-release.md)). The Debian workflow
+  is separate and requests publication only to `forky`.
 - **Who tags:** the maintainer. Agents never tag, push a tag or publish a
   release.
 - **Version rule:** Igloo's version follows Ptyxis's
   ([org ADRs](docs/org-adrs.md)); no svu. The `version` in `meson.build`
-  comes from upstream. A tool that picks the next version: not stated.
+  comes from upstream. Bump the Debian version
+  in `debian/changelog` for each Debian release; keep the `~deb14` suffix.
 - **Internal dependencies:** frostyard/core's `pr-triage.yml`, pinned by
   commit SHA in `.github/workflows/risk-paths.yml` (core has no release
   tags); the `publish.yml` dispatch to frostyard/flatpak-index in
-  `flatpak.yml`; nsl 0.8.0 or later on the host at run time (`README.md`),
+  `flatpak.yml`; the `publish-deb` dispatch to frostyard/apt-publisher in
+  `deb.yml`; nsl 0.8.0 or later on the host at run time (`README.md`),
   not pinned; the vendored copies named under "Vendored files" above.
 - **Who uses this repository:** frostyard/flatpak-index lists its `latest`
   image (`apps.json`) for the Frostyard remote; the user guide is in

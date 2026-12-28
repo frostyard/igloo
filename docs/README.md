@@ -21,6 +21,7 @@ inherits.
 - [0002 — Adopt the frostyard repository baseline](adr/0002-adopt-the-repository-baseline.md)
 - [0003 — Rename the application ID to org.frostyard.Igloo](adr/0003-rename-the-application-id.md)
 - [0004 — Build a native terminal for Snow](adr/0004-build-a-native-terminal-for-snow.md)
+- [0005 — Publish the Debian Forky package](adr/0005-publish-the-debian-forky-package.md)
 
 ### Org-wide decisions
 

@@ -1,3 +1,9 @@
+frostyard-igloo-terminal (50.2+igloo51.2+3~deb14) forky; urgency=medium
+
+  * Prepare the first attested Forky APT release.
+
+ -- Frostyard <346109377+frostyard-machines@users.noreply.github.com>  Mon, 28 Dec 2026 19:00:00 +0000
+
 frostyard-igloo-terminal (50.2+igloo51.2+2~forky1) forky; urgency=medium
 
   * Copy native Ptyxis preferences and custom palettes on initial launch.

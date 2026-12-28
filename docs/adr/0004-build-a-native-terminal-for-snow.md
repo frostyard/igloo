@@ -37,3 +37,4 @@ installing both is not a supported Snow configuration.
 - Builds on: [ADR-0001](0001-follow-ptyxis-upstream.md),
   [ADR-0002](0002-adopt-the-repository-baseline.md),
   [ADR-0003](0003-rename-the-application-id.md)
+- Amended in part by: [ADR-0005](0005-publish-the-debian-forky-package.md) (Debian publication)
