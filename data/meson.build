@@ -78,3 +78,8 @@ configure_file(
 )
 
 subdir('icons')
+
+if app_is_snow_terminal
+  install_data('igloo-nautilus.py',
+    install_dir: get_option('datadir') / 'nautilus-python' / 'extensions')
+endif
