@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-28",
+  "scope": "terminal launch tests",
+  "correction": "Test the working directory chosen for the fallback shell under the Safe profile policy in the Meson suite.",
+  "evidence": "frostyard/igloo cross-review of d0f9f2c blocked the unguarded fallback-shell fix before a pull request was opened.",
+  "promoted_to": "testsuite/test-spawn-cwd.c"
+}

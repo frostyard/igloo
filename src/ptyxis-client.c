@@ -33,6 +33,7 @@
 
 #include "ptyxis-application.h"
 #include "ptyxis-client.h"
+#include "ptyxis-spawn-cwd.h"
 #include "ptyxis-util.h"
 
 struct _PtyxisClient
@@ -584,30 +585,6 @@ ptyxis_client_spawn_cb (GObject      *object,
                                   g_object_ref (task));
 }
 
-static const char *
-maybe_extract_path_from_uri (GFile      *file,
-                             const char *original_uri)
-{
-  if (file == NULL)
-    return NULL;
-
-  /*
-   * Special-case handling for URIs which are file:// but GVFS
-   * translated them into something like `sftp://.../` even though
-   * they are local on disk (`/run/user/1000/gvfs/.../`).
-   */
-  if (!g_file_is_native (file))
-    {
-      if (original_uri == NULL)
-        return NULL;
-
-      if (!(original_uri[0] != '/' || g_str_has_prefix (original_uri, "file://")))
-        return NULL;
-    }
-
-  return g_file_peek_path (file);
-}
-
 void
 ptyxis_client_spawn_async (PtyxisClient        *self,
                            PtyxisIpcContainer  *container,
@@ -622,18 +599,17 @@ ptyxis_client_spawn_async (PtyxisClient        *self,
 {
   g_autofree char *custom_command = NULL;
   g_autofree char *arg0 = NULL;
+  g_autofree char *cwd = NULL;
   g_autoptr(GVariantBuilder) fd_builder = NULL;
   g_autoptr(GVariantBuilder) env_builder = NULL;
   g_autoptr(GStrvBuilder) argv_builder = NULL;
   g_autoptr(GError) error = NULL;
-  g_autoptr(GFile) last_directory = NULL;
   g_autoptr(GUnixFDList) fd_list = NULL;
   g_autoptr(GTask) task = NULL;
   g_auto(GStrv) env = NULL;
   g_auto(GStrv) full_argv = NULL;
   g_autofd int pty_fd = -1;
-  const char *cwd = NULL;
-  gboolean preserve_directory_safe = FALSE;
+  gboolean explicit_command = alt_argv != NULL && alt_argv[0] != NULL;
   char vte_version[32];
   int handle;
 
@@ -688,11 +664,8 @@ ptyxis_client_spawn_async (PtyxisClient        *self,
 
   argv_builder = g_strv_builder_new ();
 
-  if (alt_argv != NULL && alt_argv[0] != NULL)
-    {
-      arg0 = NULL;
-      g_strv_builder_addv (argv_builder, (const char **)alt_argv);
-    }
+  if (explicit_command)
+    g_strv_builder_addv (argv_builder, (const char **)alt_argv);
   else if (ptyxis_profile_get_use_custom_command (profile))
     {
       g_auto(GStrv) argv = NULL;
@@ -715,55 +688,20 @@ ptyxis_client_spawn_async (PtyxisClient        *self,
     }
   else
     {
-      preserve_directory_safe = TRUE;
-      arg0 = NULL;
       g_strv_builder_add (argv_builder, "sh");
       g_strv_builder_add (argv_builder, "-c");
       g_strv_builder_add (argv_builder, "if [ -x \"$(getent passwd $(whoami) | cut -d : -f 7)\" ]; then exec $(getent passwd $(whoami) | cut -d : -f 7); else exec sh; fi");
     }
-
-  /* TODO: We might want to check with the container that this
-   * is a shell (as opposed to one available on the host).
-   */
-  preserve_directory_safe |= (arg0 != NULL) && ptyxis_is_shell (arg0);
 
   if (arg0 != NULL &&
       ptyxis_profile_get_login_shell (profile) &&
       ptyxis_shell_supports_dash_l (arg0))
     g_strv_builder_add (argv_builder, "-l");
 
-  if (last_working_directory_uri != NULL)
-    last_directory = g_file_new_for_uri (last_working_directory_uri);
-
-  if (alt_argv != NULL && alt_argv[0] != NULL)
-    {
-      if (last_directory != NULL)
-        cwd = g_file_peek_path (last_directory);
-    }
-
-  if (cwd == NULL)
-    {
-      switch (ptyxis_profile_get_preserve_directory (profile))
-        {
-        case PTYXIS_PRESERVE_DIRECTORY_NEVER:
-          break;
-
-        case PTYXIS_PRESERVE_DIRECTORY_SAFE:
-          if (!preserve_directory_safe)
-            break;
-          G_GNUC_FALLTHROUGH;
-
-        case PTYXIS_PRESERVE_DIRECTORY_ALWAYS:
-          cwd = maybe_extract_path_from_uri (last_directory, last_working_directory_uri);
-          break;
-
-        default:
-          g_assert_not_reached ();
-        }
-    }
-
-  if (cwd == NULL)
-    cwd = "";
+  cwd = ptyxis_spawn_dup_cwd (ptyxis_profile_get_preserve_directory (profile),
+                             last_working_directory_uri,
+                             explicit_command,
+                             arg0);
 
   full_argv = g_strv_builder_end (argv_builder);
 
@@ -792,7 +730,7 @@ ptyxis_client_spawn_async (PtyxisClient        *self,
     }
 
   ptyxis_ipc_container_call_spawn (container,
-                                   cwd,
+                                   cwd != NULL ? cwd : "",
                                    (const char * const *)full_argv,
                                    g_variant_builder_end (g_steal_pointer (&fd_builder)),
                                    g_variant_builder_end (g_steal_pointer (&env_builder)),
