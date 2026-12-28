@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-28",
+  "scope": "build documentation",
+  "correction": "Record a second build path in a project ADR and update the build design, org ADRs and agent instructions.",
+  "evidence": "frostyard/igloo delivery brief 883b, blocking cross-review of 5d77e32 (before PR)",
+  "promoted_to": "docs/adr/0004-build-a-native-terminal-for-snow.md"
+}

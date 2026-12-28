@@ -1,0 +1,37 @@
+Source: frostyard-igloo-terminal
+Section: gnome
+Priority: optional
+Maintainer: Frostyard <346109377+frostyard-machines@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               appstream <!nocheck>,
+               desktop-file-utils <!nocheck>,
+               dbus-daemon <!nocheck>,
+               dconf-cli <!nocheck>,
+               dconf-service <!nocheck>,
+               gettext,
+               libdconf-dev,
+               libadwaita-1-dev (>= 1.8),
+               libglib2.0-dev (>= 2.80),
+               libglib2.0-dev-bin,
+               libgtk-4-dev (>= 4.14),
+               libjson-glib-dev (>= 1.6),
+               libportal-gtk4-dev,
+               libvte-2.91-gtk4-dev (>= 0.79),
+               meson,
+               pkgconf,
+               python3 <!nocheck>,
+               xauth <!nocheck>,
+               xvfb <!nocheck>
+Standards-Version: 4.7.3
+Rules-Requires-Root: no
+Homepage: https://github.com/frostyard/igloo
+
+Package: frostyard-igloo-terminal
+Architecture: linux-any
+Depends: ${misc:Depends}, ${shlibs:Depends}, dconf-service
+Recommends: python3-nautilus
+Provides: x-terminal-emulator
+Description: Snow terminal for shells, containers, and nsl machines
+ Igloo is a GNOME terminal based on Ptyxis. It can open a local shell,
+ a container, or an nsl machine in each tab. This native build appears
+ as Terminal in the application menu.

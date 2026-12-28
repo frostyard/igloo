@@ -249,6 +249,7 @@ ptyxis_machine_command_dialog_start (PtyxisMachineCommandDialog *self)
                                   host,
                                   profile,
                                   NULL,
+                                  FALSE,
                                   pty,
                                   (const char * const *)self->argv,
                                   self->cancellable,

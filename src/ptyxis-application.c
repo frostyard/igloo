@@ -312,7 +312,7 @@ ptyxis_application_open (GApplication  *app,
           terminal = ptyxis_tab_get_terminal (tab);
 
           ptyxis_application_apply_default_size (self, terminal);
-          ptyxis_tab_set_initial_working_directory_uri (tab, uri);
+          ptyxis_tab_set_initial_working_directory_uri (tab, uri, FALSE);
           ptyxis_window_add_tab (window, tab);
         }
 
@@ -526,7 +526,7 @@ ptyxis_application_command_line (GApplication            *app,
 
           ptyxis_tab_set_title_prefix (tab, title);
           ptyxis_tab_set_ignore_osc_title (tab, should_ignore_osc_title (self, title));
-          ptyxis_tab_set_initial_working_directory_uri (tab, cwd_uri);
+          ptyxis_tab_set_initial_working_directory_uri (tab, cwd_uri, FALSE);
           ptyxis_window_set_active_tab (window, tab);
           gtk_window_present (GTK_WINDOW (window));
         }
@@ -543,7 +543,7 @@ ptyxis_application_command_line (GApplication            *app,
 
           ptyxis_tab_set_title_prefix (tab, title);
           ptyxis_tab_set_ignore_osc_title (tab, should_ignore_osc_title (self, title));
-          ptyxis_tab_set_initial_working_directory_uri (tab, cwd_uri);
+          ptyxis_tab_set_initial_working_directory_uri (tab, cwd_uri, FALSE);
           ptyxis_window_set_active_tab (window, tab);
           gtk_window_present (GTK_WINDOW (window));
         }
@@ -557,7 +557,7 @@ ptyxis_application_command_line (GApplication            *app,
 
           ptyxis_tab_set_title_prefix (tab, title);
           ptyxis_tab_set_ignore_osc_title (tab, should_ignore_osc_title (self, title));
-          ptyxis_tab_set_initial_working_directory_uri (tab, cwd_uri);
+          ptyxis_tab_set_initial_working_directory_uri (tab, cwd_uri, FALSE);
           ptyxis_window_set_active_tab (window, tab);
 
           maybe_maximize_or_fullscreen (self, window);
@@ -594,7 +594,7 @@ ptyxis_application_command_line (GApplication            *app,
           ptyxis_application_apply_default_size (self, terminal);
         }
 
-      ptyxis_tab_set_initial_working_directory_uri (tab, cwd_uri);
+      ptyxis_tab_set_initial_working_directory_uri (tab, cwd_uri, FALSE);
       ptyxis_tab_set_title_prefix (tab, title);
       ptyxis_tab_set_ignore_osc_title (tab, should_ignore_osc_title (self, title));
       ptyxis_window_add_tab (window, tab);
@@ -615,7 +615,7 @@ ptyxis_application_command_line (GApplication            *app,
           ptyxis_application_apply_default_size (self, terminal);
         }
 
-      ptyxis_tab_set_initial_working_directory_uri (tab, cwd_uri);
+      ptyxis_tab_set_initial_working_directory_uri (tab, cwd_uri, FALSE);
       ptyxis_tab_set_title_prefix (tab, title);
       ptyxis_tab_set_ignore_osc_title (tab, should_ignore_osc_title (self, title));
       ptyxis_window_add_tab (window, tab);
@@ -629,6 +629,10 @@ ptyxis_application_command_line (GApplication            *app,
       PtyxisWindow *window = get_current_window (self);
       PtyxisTerminal *terminal;
       PtyxisTab *tab;
+      /* Files names the directory explicitly; this is not a request to
+       * inherit it from a previous tab. Leave the Flatpak behavior alone. */
+      gboolean force_working_directory = APP_IS_SNOW_TERMINAL && cwd_uri != NULL &&
+                                         g_variant_dict_contains (dict, "working-directory");
 
       /* If the request to create a new-window was not combined with other
        * actions above, and we restored a session, then we will consider the
@@ -648,13 +652,13 @@ ptyxis_application_command_line (GApplication            *app,
       tab = ptyxis_tab_new (profile);
       terminal = ptyxis_tab_get_terminal (tab);
 
-      if (window == NULL || !did_restore)
+      if (window == NULL || !did_restore || force_working_directory)
         {
           window = ptyxis_window_new_empty ();
           ptyxis_application_apply_default_size (self, terminal);
         }
 
-      ptyxis_tab_set_initial_working_directory_uri (tab, cwd_uri);
+      ptyxis_tab_set_initial_working_directory_uri (tab, cwd_uri, force_working_directory);
       ptyxis_tab_set_title_prefix (tab, title);
       ptyxis_tab_set_ignore_osc_title (tab, should_ignore_osc_title (self, title));
       ptyxis_window_add_tab (window, tab);
@@ -1179,20 +1183,20 @@ ptyxis_application_init (PtyxisApplication *self)
   g_string_append_c (summary, '\n');
   g_string_append_c (summary, '\n');
   g_string_append_printf (summary, "  %s\n", _("Run Separate Instance"));
-  g_string_append (summary, "    ptyxis -s\n");
+  g_string_append (summary, "    " APP_BINARY " -s\n");
 
   g_string_append_c (summary, '\n');
   g_string_append_printf (summary, "  %s\n", _("Open Preferences"));
-  g_string_append (summary, "    ptyxis --preferences\n");
+  g_string_append (summary, "    " APP_BINARY " --preferences\n");
 
   g_string_append_c (summary, '\n');
   g_string_append_printf (summary, "  %s\n", _("Run Custom Command in New Window"));
-  g_string_append (summary, "    ptyxis -x \"bash -c 'sleep 3'\"\n");
-  g_string_append (summary, "    ptyxis -- bash -c 'sleep 3'\n");
+  g_string_append (summary, "    " APP_BINARY " -x \"bash -c 'sleep 3'\"\n");
+  g_string_append (summary, "    " APP_BINARY " -- bash -c 'sleep 3'\n");
 
   g_string_append_c (summary, '\n');
   g_string_append_printf (summary, "  %s\n", _("Import a custom palette"));
-  g_string_append (summary, "    ptyxis --import-palette my.palette");
+  g_string_append (summary, "    " APP_BINARY " --import-palette my.palette");
 
   g_application_set_option_context_parameter_string (G_APPLICATION (self), _("[-- COMMAND ARGUMENTS]"));
   g_application_add_main_option_entries (G_APPLICATION (self), main_entries);
@@ -1781,6 +1785,7 @@ typedef struct _Spawn
   PtyxisIpcContainer *container;
   PtyxisProfile *profile;
   char *last_working_directory_uri;
+  gboolean force_working_directory;
   VtePty *pty;
   char **argv;
 } Spawn;
@@ -1856,6 +1861,7 @@ ptyxis_application_check_shell_cb (GObject      *object,
                              spawn->profile,
                              default_shell_path,
                              spawn->last_working_directory_uri,
+                             spawn->force_working_directory,
                              spawn->pty,
                              (const char * const *)spawn->argv,
                              g_task_get_cancellable (task),
@@ -1909,6 +1915,7 @@ ptyxis_application_spawn_async (PtyxisApplication   *self,
                                 PtyxisIpcContainer  *container,
                                 PtyxisProfile       *profile,
                                 const char          *last_working_directory_uri,
+                                gboolean             force_working_directory,
                                 VtePty              *pty,
                                 const char * const  *argv,
                                 GCancellable        *cancellable,
@@ -1933,6 +1940,7 @@ ptyxis_application_spawn_async (PtyxisApplication   *self,
   g_set_object (&spawn->profile, profile);
   g_set_object (&spawn->pty, pty);
   g_set_str (&spawn->last_working_directory_uri, last_working_directory_uri);
+  spawn->force_working_directory = force_working_directory;
   spawn->argv = g_strdupv ((char **)argv);
   g_task_set_task_data (task, spawn, spawn_free);
 

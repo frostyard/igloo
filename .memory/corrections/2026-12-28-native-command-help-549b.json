@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-28",
+  "scope": "native command-line help",
+  "correction": "Use the built command name in CLI examples and test the help output of the native executable.",
+  "evidence": "frostyard/igloo cross-review of c25336b4 found that installed native help advertised ptyxis, which the native package does not install.",
+  "promoted_to": "testsuite/test-native-help.py"
+}

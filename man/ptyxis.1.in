@@ -2,7 +2,7 @@
 .\" First parameter, NAME, should be all caps
 .\" Second parameter, SECTION, should be 1-8, maybe w/ subsection
 .\" other parameters are allowed: see man(7), man(1)
-.TH Ptyxis 1 "16 January 2026"
+.TH @app_binary@ 1 "16 January 2026"
 .\" Please adjust this date whenever revising the manpage.
 .\"
 .\" Some roff macros, for reference:
@@ -16,16 +16,16 @@
 .\" .sp <n>    insert n+1 empty lines
 .\" for manpage-specific macros, see man(7)
 .SH NAME
-ptyxis \- a container-oriented terminal
+@app_binary@ \- a container-oriented terminal
 
 .SH SYNOPSIS
-.B ptyxis
+.B @app_binary@
 .RI [OPTION]...
 [\-\- PROGRAM ARGUMENTS]
 .br
 
 .SH DESCRIPTION
-.B ptyxis
+.B @app_binary@
 is a container-oriented terminal, designed for the GNOME desktop.
 It provides tight integration with podman, toolbox, distrobox,
 and jhbuild to simplify container-based development and system
@@ -42,7 +42,7 @@ Show the preferences window.
 
 .TP
 .BR \-\-new\-window
-Open a new window in an existing instance of Ptyxis. If Ptyxis
+Open a new window in an existing instance of @app_name@. If @app_name@
 is not running, a new instance is started.
 
 May be combined with
@@ -56,7 +56,7 @@ options.
 .TP
 .BR \-\-tab
 Open a new tab in the most-recently-used window of an existing
-Ptyxis instance. If Ptyxis is not running, a new instance is
+@app_name@ instance. If @app_name@ is not running, a new instance is
 started.
 
 May be combined with
@@ -116,7 +116,7 @@ preferences dialog.
 
 .TP
 .BR \-s ", " \-\-standalone
-Start a new instance of Ptyxis, in single instance mode,
+Start a new instance of @app_name@, in single instance mode,
 ignoring any instances already running.
 
 Single instance mode is implied when running a
@@ -137,7 +137,7 @@ Show a summary of options.
 Other standard GNOME options not listed here are also supported.
 
 .SH PALETTE FILES
-Ptyxis supports custom color palettes defined in INI-style files with a
+@app_name@ supports custom color palettes defined in INI-style files with a
 .B .palette
 extension. Palette files can be placed in
 .B ~/.local/share/@app_id@/palettes/
@@ -159,7 +159,7 @@ nor
 sections are present, color keys may be placed directly in the
 .B [Palette]
 section. The same colors will be used for both light and dark themes, with
-Ptyxis automatically determining which theme to use based on the system
+@app_name@ automatically determining which theme to use based on the system
 color scheme.
 
 .TP
@@ -184,7 +184,7 @@ section supports the following keys:
 .B Primary
 (Optional) Boolean value (true/false). If set to true, marks this palette
 to be included in the initial set of palettes shown to the user. This is
-generally used for a limited set of palettes shipped with Ptyxis.
+generally used for a limited set of palettes shipped with @app_name@.
 
 .TP
 .B UseSystemAccent

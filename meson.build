@@ -17,6 +17,11 @@ app_is_igloo = get_option('generic') == 'igloo'
 app_is_generic = get_option('generic') not in ['ptyxis', 'igloo']
 app_is_builder = get_option('generic') == 'builder'
 app_id = get_option('app-id')
+app_is_snow_terminal = get_option('snow-terminal')
+if app_is_snow_terminal and not app_is_igloo
+  error('snow-terminal requires the Igloo variant')
+endif
+app_binary = app_is_snow_terminal ? 'igloo-terminal' : 'ptyxis'
 
 if app_is_igloo
   default_app_id = 'org.frostyard.Igloo'
@@ -71,8 +76,8 @@ if app_is_igloo and \
   endif
 endif
 
-# The desktop and metainfo files announce the rename to Flatpak and AppStream.
-if igloo_previous_app_id != ''
+# Only the Flatpak build announces its old Flatpak ID in launcher metadata.
+if igloo_previous_app_id != '' and not app_is_snow_terminal
   app_renamed_from = 'X-Flatpak-RenamedFrom=@0@.desktop;'.format(igloo_previous_app_id)
   app_replaces = '  <replaces><id>@0@</id></replaces>'.format(igloo_previous_app_id)
 else
@@ -138,6 +143,8 @@ endif
 config_h.set_quoted('PACKAGE_ICON_NAME', app_id)
 config_h.set10('DEVELOPMENT_BUILD', get_option('development'))
 config_h.set10('APP_IS_IGLOO', app_is_igloo)
+config_h.set10('APP_IS_SNOW_TERMINAL', app_is_snow_terminal)
+config_h.set_quoted('APP_BINARY', app_binary)
 config_h.set10('APP_IS_GENERIC', app_is_generic)
 config_h.set10('APP_IS_BUILDER', app_is_builder)
 

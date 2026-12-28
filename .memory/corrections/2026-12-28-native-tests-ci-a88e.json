@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-28",
+  "scope": "CI",
+  "correction": "Run native-only tests under Debian in both the make gate and CI.",
+  "evidence": "frostyard/igloo delivery brief 883b, blocking cross-review of 5d77e32 (before PR)",
+  "promoted_to": "test/repository.test.mjs"
+}

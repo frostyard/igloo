@@ -20,6 +20,7 @@ inherits.
 - [0001 — Follow Ptyxis upstream and rename only what users see](adr/0001-follow-ptyxis-upstream.md)
 - [0002 — Adopt the frostyard repository baseline](adr/0002-adopt-the-repository-baseline.md)
 - [0003 — Rename the application ID to org.frostyard.Igloo](adr/0003-rename-the-application-id.md)
+- [0004 — Build a native terminal for Snow](adr/0004-build-a-native-terminal-for-snow.md)
 
 ### Org-wide decisions
 
@@ -28,7 +29,7 @@ inherits.
 ### Design
 
 - [nsl integration](design/nsl-integration.md) — the agent, the Machines page, working directories
-- [Build and release](design/build-and-release.md) — the Flatpak, the make gate, CI and tag publication
+- [Build and release](design/build-and-release.md) — the Flatpak and Debian builds, the make gate, CI and tag publication
 
 ### Specs
 

@@ -38,3 +38,29 @@ foreach test, params: testsuite
     test(test, test_exe, env: test_env)
   endif
 endforeach
+
+if app_is_snow_terminal
+  test('native-command-help', find_program('xvfb-run'),
+    args: ['-a', find_program('python3').full_path(), files('test-native-help.py'), app_exe],
+    env: test_env + ['LC_ALL=C', 'GTK_A11Y=none'],
+  )
+  native_migration_test = executable('test-native-migration',
+    ['test-native-migration.c', '../src/ptyxis-native-migration.c'],
+    dependencies: dconf,
+    include_directories: include_directories('..', '../src'),
+  )
+  # Compile only Igloo's schema into an isolated directory for the dconf test.
+  native_test_schemas = custom_target('native-test-schemas',
+    input: app_schema_xml,
+    output: 'gschemas.compiled',
+    command: [find_program('glib-compile-schemas'), '--strict', '--targetdir',
+              meson.current_build_dir(), meson.project_build_root() / 'src'],
+  )
+  test('native-ptyxis-migration', find_program('sh'),
+    args: [files('test-native-migration.sh'), meson.current_build_dir(), native_migration_test],
+    depends: native_test_schemas,
+  )
+  test('nautilus-igloo-menu', find_program('python3'),
+    args: [files('test-nautilus.py'), files('../data/igloo-nautilus.py')],
+  )
+endif

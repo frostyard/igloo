@@ -27,6 +27,7 @@
 
 #include "ptyxis-application.h"
 #include "ptyxis-igloo-migration.h"
+#include "ptyxis-native-migration.h"
 #include "ptyxis-palette.h"
 #include "ptyxis-util.h"
 
@@ -215,13 +216,16 @@ main (int   argc,
   bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
   textdomain (GETTEXT_PACKAGE);
 
-  g_set_prgname ("ptyxis");
+  g_set_prgname (APP_BINARY);
   g_set_application_name (ptyxis_app_name ());
 
-  /* The rename of the application ID runs before anything reads settings or
-   * the user palettes, which --palette writes there.
-   */
+  /* Both variants migrate before anything reads settings or user palettes,
+   * including the early --import-palette option that writes palettes. */
+#if APP_IS_SNOW_TERMINAL
+  ptyxis_native_migrate ();
+#else
   ptyxis_igloo_migrate ();
+#endif
 
   check_early_opts (&argc, &argv, &standalone);
 

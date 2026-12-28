@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-28",
+  "scope": "native migration",
+  "correction": "Reset a migrated shortcut and launch again to prove the marker prevents re-import.",
+  "evidence": "frostyard/igloo delivery brief 883b, blocking cross-review of 5d77e32 (before PR)",
+  "promoted_to": "testsuite/test-native-migration.sh"
+}

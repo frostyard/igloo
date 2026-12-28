@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=@APP_NAME@
 Comment=@APP_COMMENT@
-Exec=ptyxis
+Exec=@APP_BINARY@
 # Translators: Do NOT translate or transliterate this text (this is an icon file name)!
 Icon=@APP_ID@
 DBusActivatable=true
@@ -22,12 +22,12 @@ X-KDE-AuthorizeAction=shell_access
 
 [Desktop Action new-window]
 Name=New Window
-Exec=ptyxis --new-window
+Exec=@APP_BINARY@ --new-window
 
 [Desktop Action new-tab]
 Name=New Tab
-Exec=ptyxis --tab
+Exec=@APP_BINARY@ --tab
 
 [Desktop Action preferences]
 Name=Preferences
-Exec=ptyxis --preferences
+Exec=@APP_BINARY@ --preferences

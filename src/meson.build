@@ -79,7 +79,7 @@ schema_config.set('APP_SCHEMA_PATH', app_schema_path)
 schema_config.set('APP_SCHEMA_PROFILE_ID', app_schema_profile_id)
 schema_config.set('APP_SCHEMA_SHORTCUTS_ID', app_schema_shortcuts_id)
 schema_config.set('APP_SCHEMA_SHORTCUTS_PATH', app_schema_shortcuts_path)
-configure_file(
+app_schema_xml = configure_file(
           input: 'org.gnome.Ptyxis.gschema.xml.in',
          output: '@0@.gschema.xml'.format(app_schema_id),
   configuration: schema_config,
@@ -99,6 +99,12 @@ if host_machine.system() == 'linux'
   ptyxis_deps += [dependency('libportal-gtk4')]
 endif
 
+if app_is_snow_terminal
+  dconf = dependency('dconf')
+  ptyxis_deps += [dconf]
+  ptyxis_sources += ['ptyxis-native-migration.c']
+endif
+
 ptyxis_c_args = [
   release_link_args,
   '-DG_LOG_DOMAIN="Ptyxis"',
@@ -116,7 +122,7 @@ ptyxis_include_directories = [
   include_directories('../agent'),
 ]
 
-executable('ptyxis', ptyxis_sources + ptyxis_agent_ipc,
+app_exe = executable(app_binary, ptyxis_sources + ptyxis_agent_ipc,
          dependencies: ptyxis_deps,
               install: true,
                c_args: ptyxis_c_args,

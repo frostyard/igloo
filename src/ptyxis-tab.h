@@ -131,7 +131,8 @@ const char         *ptyxis_tab_get_initial_title                  (PtyxisTab    
 void                ptyxis_tab_set_initial_title                  (PtyxisTab            *self,
                                                                    const char           *initial_title);
 void                ptyxis_tab_set_initial_working_directory_uri  (PtyxisTab            *self,
-                                                                   const char           *initial_working_directory_uri);
+                                                                   const char           *initial_working_directory_uri,
+                                                                   gboolean              force_working_directory);
 void                ptyxis_tab_poll_agent_async                   (PtyxisTab            *self,
                                                                    GCancellable         *cancellable,
                                                                    GAsyncReadyCallback   callback,

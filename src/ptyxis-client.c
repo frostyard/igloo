@@ -614,6 +614,7 @@ ptyxis_client_spawn_async (PtyxisClient        *self,
                            PtyxisProfile       *profile,
                            const char          *default_shell,
                            const char          *last_working_directory_uri,
+                           gboolean             force_working_directory,
                            VtePty              *pty,
                            const char * const  *alt_argv,
                            GCancellable        *cancellable,
@@ -735,11 +736,10 @@ ptyxis_client_spawn_async (PtyxisClient        *self,
   if (last_working_directory_uri != NULL)
     last_directory = g_file_new_for_uri (last_working_directory_uri);
 
-  if (alt_argv != NULL && alt_argv[0] != NULL)
-    {
-      if (last_directory != NULL)
-        cwd = g_file_peek_path (last_directory);
-    }
+  if (force_working_directory)
+    cwd = maybe_extract_path_from_uri (last_directory, last_working_directory_uri);
+  else if (alt_argv != NULL && alt_argv[0] != NULL && last_directory != NULL)
+    cwd = g_file_peek_path (last_directory);
 
   if (cwd == NULL)
     {

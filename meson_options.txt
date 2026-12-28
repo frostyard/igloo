@@ -10,3 +10,6 @@ option('gschema-path', type: 'string', value: '', description: 'An alternative g
 # since that is where we will want to build a binary that can run on the host
 # outside of the Flatpak container.
 option('libc-compat', type: 'boolean', value: false, description: 'Try to build the agent with old glibc symbols for running on older hosts')
+
+option('snow-terminal', type: 'boolean', value: false,
+       description: 'Build Igloo as Snow’s native Terminal, with distinct install paths from Ptyxis')

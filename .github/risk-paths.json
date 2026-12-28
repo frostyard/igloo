@@ -71,6 +71,11 @@
       "glob": "src/ptyxis-igloo-migration.c",
       "level": "L1",
       "why": "destructive operations: migrates the user's settings and files from the previous application ID"
+    },
+    {
+      "glob": "src/ptyxis-native-migration.c",
+      "level": "L1",
+      "why": "destructive operations: writes the native user's preferences and palette files on first launch, without deleting Ptyxis data"
     }
   ]
 }
