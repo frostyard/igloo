@@ -362,6 +362,7 @@ ptyxis_podman_provider_update_source_func (gpointer user_data)
   run_context = ptyxis_run_context_new ();
 
   ptyxis_run_context_push_host (run_context);
+  ptyxis_run_context_setenv (run_context, "PODMAN_NO_PAUSE_PROCESS", "1");
 
   ptyxis_run_context_append_argv (run_context, "podman");
   ptyxis_run_context_append_argv (run_context, "ps");
@@ -487,6 +488,7 @@ ptyxis_podman_provider_update_sync (PtyxisPodmanProvider  *self,
   run_context = ptyxis_run_context_new ();
 
   ptyxis_run_context_push_host (run_context);
+  ptyxis_run_context_setenv (run_context, "PODMAN_NO_PAUSE_PROCESS", "1");
 
   ptyxis_run_context_append_argv (run_context, "podman");
   ptyxis_run_context_append_argv (run_context, "ps");
