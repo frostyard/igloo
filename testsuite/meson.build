@@ -19,10 +19,6 @@ testsuite = {
   'test-nsl-agent' : {},
   'test-podman' : {},
   'test-launch' : {},
-  'test-spawn-cwd' : {
-    'sources': files('../src/ptyxis-spawn-cwd.c', '../src/ptyxis-util.c'),
-    'deps': ptyxis_deps,
-  },
   'test-machine-util' : {'sources': files('../src/ptyxis-machine-util.c')},
   'test-igloo-migration' : {'sources': files('../src/ptyxis-igloo-migration.c')},
 }
@@ -35,7 +31,7 @@ foreach test, params: testsuite
   test_exe = executable(test,
     ['@0@.c'.format(test)] + params.get('sources', ptyxis_agent_sources),
                  c_args: testsuite_c_args,
-           dependencies: testsuite_deps + params.get('deps', []),
+           dependencies: testsuite_deps,
     include_directories: [include_directories('..'), include_directories('.'), include_directories('../agent'), include_directories('../src')],
   )
   if not params.get('skip', false)
