@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-28",
+  "scope": "terminal launch tests",
+  "correction": "Check fallback-shell working-directory preservation through the client launch path with and without the fix; an isolated policy test cannot catch a client bypass.",
+  "evidence": "frostyard/igloo cross-review of a8110b9 found that the cwd test still passed with the client fix reverted, before a pull request was opened.",
+  "promoted_to": ""
+}
