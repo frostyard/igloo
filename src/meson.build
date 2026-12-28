@@ -116,7 +116,7 @@ ptyxis_include_directories = [
   include_directories('../agent'),
 ]
 
-executable('ptyxis', ptyxis_sources + ptyxis_agent_ipc,
+executable(app_binary, ptyxis_sources + ptyxis_agent_ipc,
          dependencies: ptyxis_deps,
               install: true,
                c_args: ptyxis_c_args,

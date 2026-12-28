@@ -1,0 +1,5 @@
+frostyard-igloo-terminal (50.2+igloo51.2+1~forky1) forky; urgency=medium
+
+  * Build a native proof package for Snow.
+
+ -- Frostyard <346109377+frostyard-machines@users.noreply.github.com>  Sun, 27 Dec 2026 22:20:00 -0500

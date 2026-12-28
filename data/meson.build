@@ -1,5 +1,5 @@
 if app_is_igloo
-  app_name = 'Igloo'
+  app_name = app_is_snow_terminal ? 'Terminal' : 'Igloo'
   app_comment = 'A terminal for nsl machines and containers'
 elif app_is_builder
   app_name = 'Builder Terminal'
@@ -15,6 +15,7 @@ endif
 
 desktop_config = configuration_data()
 desktop_config.set('APP_ID', app_id)
+desktop_config.set('APP_BINARY', app_binary)
 desktop_config.set('APP_NAME', app_name)
 desktop_config.set('APP_COMMENT', app_comment)
 desktop_config.set('APP_RENAMED_FROM', app_renamed_from)
@@ -66,6 +67,7 @@ test('Validate schema file',
 
 dbusconf = configuration_data()
 dbusconf.set('app_id', app_id)
+dbusconf.set('app_binary', app_binary)
 dbusconf.set('bindir', join_paths(get_option('prefix'), get_option('bindir')))
 configure_file(
           input: 'org.gnome.Ptyxis.service.in',

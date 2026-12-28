@@ -2,7 +2,7 @@
 .\" First parameter, NAME, should be all caps
 .\" Second parameter, SECTION, should be 1-8, maybe w/ subsection
 .\" other parameters are allowed: see man(7), man(1)
-.TH Ptyxis 1 "16 January 2026"
+.TH @app_binary@ 1 "16 January 2026"
 .\" Please adjust this date whenever revising the manpage.
 .\"
 .\" Some roff macros, for reference:
@@ -16,16 +16,16 @@
 .\" .sp <n>    insert n+1 empty lines
 .\" for manpage-specific macros, see man(7)
 .SH NAME
-ptyxis \- a container-oriented terminal
+@app_binary@ \- a container-oriented terminal
 
 .SH SYNOPSIS
-.B ptyxis
+.B @app_binary@
 .RI [OPTION]...
 [\-\- PROGRAM ARGUMENTS]
 .br
 
 .SH DESCRIPTION
-.B ptyxis
+.B @app_binary@
 is a container-oriented terminal, designed for the GNOME desktop.
 It provides tight integration with podman, toolbox, distrobox,
 and jhbuild to simplify container-based development and system

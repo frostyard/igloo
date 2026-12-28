@@ -1,0 +1,11 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+%:
+	dh $@ --buildsystem=meson
+
+override_dh_auto_configure:
+	dh_auto_configure -- -Dsnow-terminal=true --wrap-mode=nodownload \
+		--libexecdir=/usr/libexec/frostyard-igloo-terminal \
+		--localedir=/usr/share/frostyard-igloo-terminal/locale
