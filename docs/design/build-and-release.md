@@ -2,10 +2,11 @@
 
 Living document. Rationale: [ADR-0002](../adr/0002-adopt-the-repository-baseline.md)
 (the make gate and CI), [ADR-0001](../adr/0001-follow-ptyxis-upstream.md)
-(the upstream build that Igloo keeps), and
-[ADR-0004](../adr/0004-build-a-native-terminal-for-snow.md) (the native Snow build).
-Contracts: none in this repository; the Frostyard remote's rules are in
-[frostyard/flatpak-index](https://github.com/frostyard/flatpak-index).
+(the upstream build that Igloo keeps),
+[ADR-0004](../adr/0004-build-a-native-terminal-for-snow.md) (the native Snow build), and
+[ADR-0005](../adr/0005-publish-the-debian-forky-package.md) (the Debian release).
+External contracts: the [Frostyard Flatpak remote](https://github.com/frostyard/flatpak-index)
+and the [APT producer interface](https://github.com/frostyard/apt-publisher/blob/main/docs/specs/producer-interface.md).
 
 ## Overview
 
@@ -82,8 +83,24 @@ flatpak install --user flathub org.gnome.Sdk//51 org.flatpak.Builder
 
 ### Release
 
-This repository builds but does not publish the Debian package. A Flatpak
-release does not produce a Debian release or change the Snow image.
+#### Debian Forky
+
+The maintainer runs **Release Debian Forky package** (`deb.yml`) on `main`.
+Before the first run, register `frostyard/igloo` in apt-publisher and share
+`APT_PUBLISH_TOKEN` with Igloo as described in the [producer runbook](https://github.com/frostyard/apt-publisher/blob/main/docs/runbooks/producers.md#add-a-producer).
+For each release, give `debian/changelog` a new version ending in `~deb14`.
+
+The workflow runs `make test-native` in Debian Forky and attests the amd64
+`.deb` from that build. It attaches only `frostyard-igloo-terminal` (not debug
+symbols) to a GitHub release tagged `deb-<version without ~deb14>`, then
+requests `publish-deb` for `forky`. apt-publisher verifies the asset provenance
+from `deb.yml` at `refs/heads/main` and routes it to `forky/main`; it does not
+notify any downstream repository for this producer. If the dispatch fails
+after the release was created, the publisher can take the same release tag
+as manual input. A Debian release does not trigger a Flatpak release or
+change the Snow image.
+
+#### Flatpak
 
 On a `v*` tag, `flatpak.yml` also exports an OCI image with
 `flatpak build-bundle --oci`, pushes it to `ghcr.io/frostyard/igloo` (the

@@ -36,8 +36,8 @@ version follows Ptyxis's (`meson.build`); the sysext contract
 [ADR-0009](https://github.com/frostyard/core/blob/main/docs/adr/0009-single-artifact-origin-repository-frostyard-org.md)
 and [ADR-0055](https://github.com/frostyard/core/blob/main/docs/adr/0055-publish-debian-packages-through-the-apt-publisher.md)
 govern the origin and publication of any Debian release. This repository
-builds the native package for Snow but has no Debian publishing workflow
-([ADR-0004](adr/0004-build-a-native-terminal-for-snow.md)); the Flatpak is
+builds and attests the native package and hands the GitHub release to
+apt-publisher ([ADR-0005](adr/0005-publish-the-debian-forky-package.md)); the Flatpak is
 published through the Frostyard remote.
 
 When changing behavior covered by one of these, update or supersede the ADR
