@@ -84,6 +84,7 @@ struct _PtyxisTab
   guint                    forced_exit : 1;
   guint                    ignore_osc_title : 1;
   guint                    ignore_snapshot : 1;
+  guint                    force_working_directory : 1;
 
   guint                    inhibit_cookie;
 };
@@ -601,6 +602,7 @@ ptyxis_tab_respawn (PtyxisTab *self)
                                   container,
                                   self->profile,
                                   cwd_uri,
+                                  self->force_working_directory,
                                   pty,
                                   (const char * const *)self->command,
                                   NULL,
@@ -1705,11 +1707,13 @@ ptyxis_tab_dup_current_directory_uri (PtyxisTab *self)
 
 void
 ptyxis_tab_set_initial_working_directory_uri (PtyxisTab  *self,
-                                              const char *initial_working_directory_uri)
+                                              const char *initial_working_directory_uri,
+                                              gboolean    force_working_directory)
 {
   g_return_if_fail (PTYXIS_IS_TAB (self));
 
   g_set_str (&self->initial_working_directory_uri, initial_working_directory_uri);
+  self->force_working_directory = !!force_working_directory;
 }
 
 char *

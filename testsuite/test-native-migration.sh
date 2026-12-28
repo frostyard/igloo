@@ -1,5 +1,23 @@
 #!/bin/sh
+# test-native-migration.sh
+#
+# Copyright 2026 Frostyard contributors
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+#
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 # Parent sets the XDG dirs before starting the D-Bus-activated dconf writer.
 set -eu
 if [ "${1-}" != --session ]; then
@@ -54,9 +72,9 @@ printf '[Palette]\nName=Igloo Collision\n' > "$i/Collision.palette"
 ln -s Custom.palette "$p/Symlink.palette"
 printf 'Other data' > "$p/keep.txt"
 cp "$i/Collision.palette" "$XDG_CONFIG_HOME/expected-collision"
-"$migrator" &
+"$migrator" 2> "$XDG_CONFIG_HOME/first-launch.log" &
 pid=$!
-"$migrator"
+"$migrator" 2> "$XDG_CONFIG_HOME/second-launch.log"
 wait "$pid"
 expect "$new/profile-uuids" "['$id']"
 expect "$new/default-profile-uuid" "'$id'"
@@ -77,9 +95,26 @@ cmp "$XDG_CONFIG_HOME/expected-collision" "$i/Collision.palette"
 [ -f "$p/keep.txt" ]
 
 # A subsequent reset to the built-in default is not undone by starting Igloo.
-dconf reset "$new/font-name"
+dconf reset "$new/Shortcuts/new-tab"
 "$migrator"
-expect "$new/font-name" ''
+expect "$new/Shortcuts/new-tab" ''
+expect "$new/imported-native-ptyxis" true
+
+# A blocked palette destination must not cost a new user their profiles.
+# A regular file in place of the destination directory works even as root.
+dconf reset -f "$new/"
+mv "$i" "$XDG_CONFIG_HOME/working-palettes"
+printf 'Do not replace' > "$i"
+"$migrator" 2> "$XDG_CONFIG_HOME/blocked-palette.log"
+expect "$new/profile-uuids" "['$id']"
+expect "$new/default-profile-uuid" "'$id'"
+expect "$new/Profiles/$id/label" "'Legacy profile'"
+expect "$new/Shortcuts/new-tab" "'<Ctrl><Shift>y'"
+expect "$new/imported-native-ptyxis" true
+grep -q 'Could not create the Igloo palettes directory' "$XDG_CONFIG_HOME/blocked-palette.log"
+[ "$(cat "$i")" = 'Do not replace' ]
+rm "$i"
+mv "$XDG_CONFIG_HOME/working-palettes" "$i"
 
 # An existing user’s unrelated and explicitly default-valued choices stay put.
 dconf reset -f "$new/"
@@ -95,3 +130,4 @@ expect "$new/Profiles/$id/palette" ''
 expect "$new/Shortcuts/new-tab" "'<Control><Shift>t'"
 dconf dump "$old/" > "$XDG_CONFIG_HOME/old-after"
 cmp "$XDG_CONFIG_HOME/old-before" "$XDG_CONFIG_HOME/old-after"
+grep -q 'Skipping Ptyxis palette Symlink.palette' "$XDG_CONFIG_HOME/first-launch.log" "$XDG_CONFIG_HOME/second-launch.log"

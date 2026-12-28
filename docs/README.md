@@ -29,7 +29,7 @@ inherits.
 ### Design
 
 - [nsl integration](design/nsl-integration.md) — the agent, the Machines page, working directories
-- [Build and release](design/build-and-release.md) — the Flatpak, the make gate, CI and tag publication
+- [Build and release](design/build-and-release.md) — the Flatpak and Debian builds, the make gate, CI and tag publication
 
 ### Specs
 

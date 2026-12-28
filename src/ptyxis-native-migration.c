@@ -1,4 +1,23 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* ptyxis-native-migration.c
+ *
+ * Copyright 2026 Frostyard contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 #include "config.h"
 #include "ptyxis-native-migration.h"
 
@@ -137,22 +156,23 @@ queue_profiles (DConfClient      *client,
     queue_value (client, changes, root, APP_SCHEMA_PATH, "default-profile-uuid", default_uuid);
 }
 
+/* Palettes are best effort: an unreadable file must not block settings or
+ * any of the other palettes. Existing destination files are never replaced. */
 static gboolean
-copy_palettes (gboolean *found,
-               GError  **error)
+copy_palettes (void)
 {
   g_autoptr(GFile) source = g_file_new_build_filename (g_get_user_data_dir (), OLD_ID, PALETTES, NULL);
   g_autoptr(GFile) dest = g_file_new_build_filename (g_get_user_data_dir (), APP_ID, PALETTES, NULL);
-  g_autoptr(GError) local_error = NULL;
+  g_autoptr(GError) error = NULL;
   g_autoptr(GFileEnumerator) files = NULL;
+  gboolean found = FALSE;
 
   files = g_file_enumerate_children (source, "standard::name,standard::type",
-                                     G_FILE_QUERY_INFO_NOFOLLOW_SYMLINKS, NULL, &local_error);
+                                     G_FILE_QUERY_INFO_NOFOLLOW_SYMLINKS, NULL, &error);
   if (files == NULL)
     {
-      if (g_error_matches (local_error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
-        return TRUE;
-      g_propagate_error (error, g_steal_pointer (&local_error));
+      if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
+        g_warning ("Could not list Ptyxis palettes: %s", error->message);
       return FALSE;
     }
 
@@ -162,38 +182,40 @@ copy_palettes (gboolean *found,
       GFile *input;
       const char *name;
       g_autoptr(GFile) output = NULL;
+      g_autoptr(GError) copy_error = NULL;
 
-      if (!g_file_enumerator_iterate (files, &info, &input, NULL, error))
-        return FALSE;
+      if (!g_file_enumerator_iterate (files, &info, &input, NULL, &error))
+        {
+          g_warning ("Could not list Ptyxis palettes: %s", error->message);
+          break;
+        }
       if (info == NULL)
-        return TRUE;
+        break;
 
       name = g_file_info_get_name (info);
-      if (g_file_info_get_file_type (info) != G_FILE_TYPE_REGULAR ||
-          !g_str_has_suffix (name, ".palette"))
+      if (!g_str_has_suffix (name, ".palette"))
         continue;
-
-      if (!*found && g_mkdir_with_parents (g_file_peek_path (dest), 0700) < 0)
+      if (g_file_info_get_file_type (info) != G_FILE_TYPE_REGULAR)
         {
-          int saved_errno = errno;
-          g_set_error (error, G_FILE_ERROR, g_file_error_from_errno (saved_errno),
-                       "Cannot create the Igloo palettes directory: %s", g_strerror (saved_errno));
-          return FALSE;
+          g_warning ("Skipping Ptyxis palette %s: not a regular file", name);
+          continue;
         }
 
-      *found = TRUE;
+      if (!found && g_mkdir_with_parents (g_file_peek_path (dest), 0700) < 0)
+        {
+          g_warning ("Could not create the Igloo palettes directory: %s", g_strerror (errno));
+          break;
+        }
+
+      found = TRUE;
       output = g_file_get_child (dest, name);
       if (!g_file_copy (input, output, G_FILE_COPY_NOFOLLOW_SYMLINKS,
-                        NULL, NULL, NULL, &local_error))
-        {
-          if (!g_error_matches (local_error, G_IO_ERROR, G_IO_ERROR_EXISTS))
-            {
-              g_propagate_error (error, g_steal_pointer (&local_error));
-              return FALSE;
-            }
-          g_clear_error (&local_error);
-        }
+                        NULL, NULL, NULL, &copy_error) &&
+          !g_error_matches (copy_error, G_IO_ERROR, G_IO_ERROR_EXISTS))
+        g_warning ("Could not copy Ptyxis palette %s: %s", name, copy_error->message);
     }
+
+  return found;
 }
 
 static void
@@ -206,7 +228,6 @@ migrate (void)
   g_autoptr(DConfClient) client = dconf_client_new ();
   g_autoptr(DConfChangeset) changes = dconf_changeset_new ();
   g_autoptr(GError) error = NULL;
-  gboolean palettes_found = FALSE;
 
   if (has_user_value (client, APP_SCHEMA_PATH, "imported-native-ptyxis"))
     return;
@@ -223,13 +244,7 @@ migrate (void)
   queue_settings (client, changes, shortcuts, OLD_PATH "Shortcuts/", APP_SCHEMA_SHORTCUTS_PATH, FALSE);
   queue_profiles (client, changes, root, profile);
 
-  if (!copy_palettes (&palettes_found, &error))
-    {
-      g_warning ("Could not copy Ptyxis palettes: %s", error->message);
-      return;
-    }
-
-  if (palettes_found || !dconf_changeset_is_empty (changes))
+  if (copy_palettes () || !dconf_changeset_is_empty (changes))
     {
       dconf_changeset_set (changes, IMPORTED, g_variant_new_boolean (TRUE));
       if (!dconf_client_change_sync (client, changes, NULL, NULL, &error))

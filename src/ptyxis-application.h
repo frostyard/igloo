@@ -66,6 +66,7 @@ void                ptyxis_application_spawn_async                (PtyxisApplica
                                                                    PtyxisIpcContainer   *container,
                                                                    PtyxisProfile        *profile,
                                                                    const char           *last_working_directory_uri,
+                                                                   gboolean              force_working_directory,
                                                                    VtePty               *pty,
                                                                    const char * const   *argv,
                                                                    GCancellable         *cancellable,

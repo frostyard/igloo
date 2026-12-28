@@ -180,6 +180,7 @@ test("the risk-path list covers the release, the sandbox boundary and the destru
     "src/ptyxis-machines-page.c",
     "src/ptyxis-machine-command-dialog.c",
     "src/ptyxis-igloo-migration.c",
+    "src/ptyxis-native-migration.c",
   ];
   const missing = required.filter((path) => !riskHighCoverage(paths, path));
   assert.deepEqual(
@@ -392,6 +393,27 @@ test("ci.yml runs every prerequisite and recipe command of make ci", () => {
   }
   for (const command of recipe) {
     assert.ok(runs.includes(command), `no ci.yml step runs the ci recipe command: ${command}`);
+  }
+});
+
+test("the make gate runs native-only tests in Debian", () => {
+  const { prerequisites } = ciTarget(read("Makefile"));
+  const native = jobs(read(".github/workflows/ci.yml")).find((job) => job.id === "test-native");
+  assert.ok(prerequisites.includes("test-native"), "make ci must run the native tests");
+  assert.match(native?.text ?? "", /^ {6}image: debian:forky$/m);
+  assert.ok(runCommands(native.text).includes("make test-native"));
+});
+
+test("added native package sources carry the full GPL notice", () => {
+  for (const path of [
+    "src/ptyxis-native-migration.c", "src/ptyxis-native-migration.h", "data/igloo-nautilus.py",
+    "testsuite/test-native-migration.c", "testsuite/test-native-migration.sh",
+    "testsuite/test-nautilus.py", "debian/rules",
+  ]) {
+    const text = read(path);
+    assert.match(text, /^.{0,3}SPDX-License-Identifier: GPL-3.0-or-later$/m, path);
+    assert.match(text, /This program is free software: you can redistribute it and\/or modify/, path);
+    assert.match(text, /but WITHOUT ANY WARRANTY/, path);
   }
 });
 

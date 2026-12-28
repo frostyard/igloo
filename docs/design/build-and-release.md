@@ -2,7 +2,8 @@
 
 Living document. Rationale: [ADR-0002](../adr/0002-adopt-the-repository-baseline.md)
 (the make gate and CI), [ADR-0001](../adr/0001-follow-ptyxis-upstream.md)
-(the upstream build that Igloo keeps).
+(the upstream build that Igloo keeps), and
+[ADR-0004](../adr/0004-build-a-native-terminal-for-snow.md) (the native Snow build).
 Contracts: none in this repository; the Frostyard remote's rules are in
 [frostyard/flatpak-index](https://github.com/frostyard/flatpak-index).
 
@@ -19,6 +20,23 @@ checkout ──► flatpak-builder (GNOME 51 SDK) ──► bundle (every run)
                                             └─► OCI image ──► ghcr.io ──► Frostyard remote (v* tags)
 ```
 
+Debian Forky also builds `frostyard-igloo-terminal` from this checkout using
+`debian/rules` and `-Dsnow-terminal=true`. The package uses Debian's GTK and
+VTE, installs `/usr/bin/igloo-terminal` and a private `ptyxis-agent`, and
+registers an `x-terminal-emulator` alternative. Its desktop name is Terminal.
+Its application ID, settings ID and icon remain `org.frostyard.Igloo`.
+
+Before reading settings or palettes, the native build copies validated
+per-user Ptyxis settings from dconf even if the old schema is absent. It
+preserves existing Igloo choices and commits preferences and the completion
+marker together. Palette copies are best effort: non-regular files are skipped,
+existing files are not overwritten, and a copy failure cannot prevent settings
+import. The old program's settings and files are untouched; saved sessions
+are not imported. The Files extension launches a window for a local folder
+with an explicit working directory, independent of the profile's setting for
+inheriting a previous directory. The Flatpak still runs its old Igloo ID
+migration and has no native import or Files extension.
+
 ## Design
 
 ### The make gate
@@ -27,8 +45,9 @@ checkout ──► flatpak-builder (GNOME 51 SDK) ──► bundle (every run)
 | --- | --- | --- |
 | `make verify` | `scripts/check-template.mjs` and the Node tests in `test/` | Node 22 or later (`mise install`) |
 | `make test` | flatpak-builder builds the dependencies into `build-dir` (`--stop-at=ptyxis`); then, inside that build environment, `meson setup _build` and `meson test` build Igloo and run `testsuite/` | flatpak, flatpak-builder and the GNOME 51 SDK |
+| `make test-native` | Builds the unsigned Debian binary package and runs Meson tests with `-Dsnow-terminal=true`, including the dconf import and Files provider tests | Debian Forky and `debian/control` build dependencies |
 | `make check` | `verify` | as `verify` |
-| `make ci` | `verify`, `corrections-base` (with `BASE`) and `test` | all of the above |
+| `make ci` | `verify`, `corrections-base` (with `BASE`), `test` and `test-native` | all of the above |
 
 `make test` is a debug build, so assertions and cast checks are on in the
 tests. On a developer host, `FLATPAK_BUILDER` is the `org.flatpak.Builder`
@@ -41,11 +60,13 @@ flatpak install --user flathub org.gnome.Sdk//51 org.flatpak.Builder
 
 ### CI
 
-- `.github/workflows/ci.yml` runs the parts of `make ci` as 2 jobs (core
+- `.github/workflows/ci.yml` runs the parts of `make ci` as 3 jobs (core
   ADR-0073): `verify` runs `make verify` and `make corrections-base` on
   Ubuntu with Node from `mise.lock`; `test` runs `make test` in the
   `ghcr.io/flathub-infra/flatpak-github-actions:gnome-51` container, which
-  has the GNOME 51 SDK and flatpak-builder.
+  has the GNOME 51 SDK and flatpak-builder; `test-native` runs
+  `make test-native` in Debian Forky. The SDK does not include dconf, so
+  only the Debian job runs the native tests.
 - `.github/workflows/flatpak.yml` builds the manifest with its tests on every
   push and pull request, as the release builds it, and keeps the bundle
   `igloo-flatpak` as an artifact. To try a pull request, unzip that artifact
@@ -60,6 +81,9 @@ flatpak install --user flathub org.gnome.Sdk//51 org.flatpak.Builder
   "Invalid cross-device link".
 
 ### Release
+
+This repository builds but does not publish the Debian package. A Flatpak
+release does not produce a Debian release or change the Snow image.
 
 On a `v*` tag, `flatpak.yml` also exports an OCI image with
 `flatpak build-bundle --oci`, pushes it to `ghcr.io/frostyard/igloo` (the
@@ -120,6 +144,21 @@ The meson option `generic` names the application. It defaults to `igloo`,
 which also sets the application and GSettings IDs to
 `org.frostyard.Igloo`; `ptyxis`, `terminal` and `builder` build
 upstream's names.
+
+Build and test the native package in a Debian Forky environment with the
+repository's build dependencies:
+
+```bash
+apt-get update
+apt-get install -y --no-install-recommends build-essential
+apt-get build-dep -y --no-install-recommends .
+make test-native
+```
+
+Run the APT commands as root. The resulting `.deb` and related files are
+written to the checkout's parent directory. If the Flatpak tools and Debian
+build dependencies are not on one machine, run the `make ci` prerequisites
+in their respective environments as CI does.
 
 ## Operational notes
 

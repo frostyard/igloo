@@ -3,3 +3,12 @@ _build/
 build-dir/
 repo/
 *.flatpak
+
+# debhelper/meson work directories; dpkg writes packages one directory up.
+/obj-*/
+/debian/.debhelper/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/frostyard-igloo-terminal/
+/debian/*.debhelper*
+/debian/*.substvars

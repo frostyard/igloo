@@ -1,6 +1,6 @@
-# CI: the parts of `make ci` as 2 jobs (frostyard/core ADR-0073), so the
-# Node checks do not wait for the GNOME SDK build. `verify` runs `make verify`
-# and `make corrections-base`; `test` runs `make test`. A target added to
+# CI: the parts of `make ci` in separate environments (core ADR-0073).
+# `verify` runs `make verify` and `make corrections-base`, `test` runs
+# `make test`, and `test-native` runs `make test-native`. A target added to
 # `ci:` in the Makefile needs a step here in the same pull request
 # (test/repository.test.mjs checks it).
 #
@@ -71,3 +71,20 @@ jobs:
           path: .flatpak-builder
           key: make-test-${{ hashFiles('org.frostyard.Igloo.json') }}
       - run: make test FLATPAK_BUILDER=flatpak-builder
+
+  test-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    container:
+      image: debian:forky
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends ca-certificates git build-essential
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: apt-get build-dep -y --no-install-recommends .
+      - run: make test-native

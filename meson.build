@@ -144,6 +144,7 @@ config_h.set_quoted('PACKAGE_ICON_NAME', app_id)
 config_h.set10('DEVELOPMENT_BUILD', get_option('development'))
 config_h.set10('APP_IS_IGLOO', app_is_igloo)
 config_h.set10('APP_IS_SNOW_TERMINAL', app_is_snow_terminal)
+config_h.set_quoted('APP_BINARY', app_binary)
 config_h.set10('APP_IS_GENERIC', app_is_generic)
 config_h.set10('APP_IS_BUILDER', app_is_builder)
 

@@ -3,7 +3,8 @@
 Igloo is a GNOME terminal, based on Ptyxis, that opens
 [nsl](https://github.com/frostyard/nsl) machines the way Ptyxis opens Podman,
 Toolbox and Distrobox containers. It ships as the Flatpak
-`org.frostyard.Igloo`. Start at [docs/README.md](docs/README.md).
+`org.frostyard.Igloo` and builds as the native Debian package
+`frostyard-igloo-terminal` for Snow. Start at [docs/README.md](docs/README.md).
 
 This file (`AGENTS.md`) is the CANONICAL agent instructions: `CLAUDE.md`,
 `GEMINI.md`, `.cursorrules` and `.github/copilot-instructions.md` are
@@ -34,11 +35,12 @@ them rather than improvising, whichever agent you are. Start a new one from
   unless you call `g_object_ref_sink()` first.
 - **The previous ID stays handled.** Before the rename, the ID was
   `io.github.frostyard.Igloo` ([ADR-0003](docs/adr/0003-rename-the-application-id.md)).
-  Keep `src/ptyxis-igloo-migration.c` (called first in `main()`), the
+  Keep `src/ptyxis-igloo-migration.c` for the Flatpak, the
   `X-Flatpak-RenamedFrom` and `<replaces>` entries in `data/`, and the
-  end-of-life image step in `.github/workflows/flatpak.yml`. A change that
-  reads or writes settings or files under `APP_ID` must keep the migration
-  before it.
+  end-of-life image step in `.github/workflows/flatpak.yml`. `main()` runs
+  the old Igloo ID migration on the Flatpak path, or
+  `src/ptyxis-native-migration.c` on the Snow path. Both run before early
+  option handling and before any consumer of settings or files under `APP_ID`.
 - **Upstream files stay.** `README.ptyxis.md`, `NEWS`, `ptyxis.doap`,
   `org.gnome.Ptyxis.Devel.json`, `.gitlab-ci.yml`, `.gitlab/`, `.foundry/`,
   `subprojects/`, `man/` and `po/` come from Ptyxis. Do not delete or rewrite
@@ -69,14 +71,18 @@ them rather than improvising, whichever agent you are. Start a new one from
   between docs, each fact of the old text lands in its new place, or the PR
   says why it is dropped. Compare the old text sentence by sentence before
   you call the move done.
-- **Tests** are C programs in `testsuite/`, registered in
-  `testsuite/meson.build`. `make test` builds and runs them in the GNOME 51
-  SDK.
-- Run `make verify` before you call any change done, and `make test` for a
-  change to C, meson or UI files. CI runs `make ci`'s 3 parts as the jobs
-  `verify` and `test` of `.github/workflows/ci.yml`; `make ci BASE=origin/main`
-  runs the same locally, including the check of the records in
-  `.memory/corrections/` against the PR base.
+- **Tests** live in `testsuite/` and are registered in `testsuite/meson.build`.
+  `make test` uses the GNOME 51 SDK. Native-only tests (dconf migration and
+  the Files provider) also require `make test-native` on Debian Forky.
+- Run `make verify` before you call any change done, `make test` for a
+  change to C, meson or UI files, and `make test-native` for a native-build
+  change. Native build or test changes must keep `make test-native` running
+  Meson's tests with `-Dsnow-terminal=true` and dconf available. CI runs
+  `make ci`'s parts as the jobs `verify`, `test` and `test-native` of
+  `.github/workflows/ci.yml`; `make ci BASE=origin/main` runs the same
+  targets, including the check of `.memory/corrections/` against the PR base.
+  Run the targets in their respective environments when the host does not
+  have both toolchains.
 - `mise.toml` and `mise.lock` pin Node for `make verify` (core ADR-0043); run
   `mise install`. Change a pin only with `mise lock`, in a commit of its own.
   The GNOME SDK and flatpak-builder come from Flathub (see
