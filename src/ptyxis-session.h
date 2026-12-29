@@ -27,6 +27,7 @@ G_BEGIN_DECLS
 
 GVariant *ptyxis_session_save    (PtyxisApplication *app);
 gboolean  ptyxis_session_restore (PtyxisApplication *app,
-                                  GVariant          *state);
+                                  GVariant          *state,
+                                  gboolean           minimized);
 
 G_END_DECLS

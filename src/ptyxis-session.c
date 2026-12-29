@@ -154,7 +154,8 @@ ptyxis_session_save (PtyxisApplication *app)
 
 gboolean
 ptyxis_session_restore (PtyxisApplication *app,
-                        GVariant          *state)
+                        GVariant          *state,
+                        gboolean           minimized)
 {
   g_autoptr(GVariant) windows = NULL;
   PtyxisSettings *settings;
@@ -301,7 +302,13 @@ ptyxis_session_restore (PtyxisApplication *app,
           if (maximized)
             gtk_window_maximize (GTK_WINDOW (the_window));
 
-          gtk_window_present (GTK_WINDOW (the_window));
+          if (minimized)
+            {
+              gtk_window_minimize (GTK_WINDOW (the_window));
+              gtk_widget_set_visible (GTK_WIDGET (the_window), TRUE);
+            }
+          else
+            gtk_window_present (GTK_WINDOW (the_window));
 
           if (active_tab)
             {

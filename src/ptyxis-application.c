@@ -176,7 +176,8 @@ is_standalone (PtyxisApplication *self)
 }
 
 static gboolean
-ptyxis_application_restore (PtyxisApplication *self)
+ptyxis_application_restore (PtyxisApplication *self,
+                            gboolean           minimized)
 {
   g_assert (PTYXIS_IS_APPLICATION (self));
 
@@ -188,7 +189,7 @@ ptyxis_application_restore (PtyxisApplication *self)
 
   self->has_restored_session = TRUE;
 
-  return ptyxis_session_restore (self, self->session);
+  return ptyxis_session_restore (self, self->session, minimized);
 }
 
 static void
@@ -212,7 +213,7 @@ ptyxis_application_open (GApplication  *app,
    * case do we want to add a tab to an existing window because otherwise we
    * might added it to a window on another workspace we cannot bring-to-front.
    */
-  if (ptyxis_application_restore (self))
+  if (ptyxis_application_restore (self, FALSE))
     {
       for (const GList *windows = gtk_application_get_windows (GTK_APPLICATION (app));
            windows != NULL;
@@ -342,7 +343,7 @@ ptyxis_application_activate (GApplication *app)
         }
     }
 
-  if (!ptyxis_application_restore (self))
+  if (!ptyxis_application_restore (self, FALSE))
     {
       PtyxisWindow *window = ptyxis_window_new ();
       PtyxisTab *tab = ptyxis_window_get_active_tab (window);
@@ -414,6 +415,7 @@ ptyxis_application_command_line (GApplication            *app,
   gboolean new_tab = FALSE;
   gboolean new_window = FALSE;
   gboolean did_restore = FALSE;
+  gboolean restore_in_background;
   gboolean fullscreen = FALSE;
   gboolean maximize = FALSE;
   int argc;
@@ -490,12 +492,22 @@ ptyxis_application_command_line (GApplication            *app,
         cwd_uri = g_strdup_printf ("file://%s", working_directory);
     }
 
+  /* Files requests a separate window with an explicit directory. Present it
+   * before restoring so it gets any startup activation, not a saved window.
+   * Leave the other command-line and Flatpak paths alone.
+   */
+  restore_in_background = APP_IS_SNOW_TERMINAL && cwd_uri != NULL && new_window &&
+                          !new_tab_with_profile &&
+                          g_variant_dict_contains (dict, "working-directory") &&
+                          !g_variant_dict_contains (dict, "execute") &&
+                          !g_variant_dict_contains (dict, "preferences");
+
   /* First restore our session state so it won't be lost when closing the
    * application down. No matter what the options, if we're not single instance
    * mode then we need to restore state.
    */
-  if (!is_standalone (self))
-    did_restore = ptyxis_application_restore (self);
+  if (!is_standalone (self) && !restore_in_background)
+    did_restore = ptyxis_application_restore (self, FALSE);
 
   if (g_variant_dict_contains (dict, "preferences"))
     {
@@ -629,10 +641,6 @@ ptyxis_application_command_line (GApplication            *app,
       PtyxisWindow *window = get_current_window (self);
       PtyxisTerminal *terminal;
       PtyxisTab *tab;
-      /* Files names the directory explicitly; this is not a request to
-       * inherit it from a previous tab. Leave the Flatpak behavior alone. */
-      gboolean force_working_directory = APP_IS_SNOW_TERMINAL && cwd_uri != NULL &&
-                                         g_variant_dict_contains (dict, "working-directory");
 
       /* If the request to create a new-window was not combined with other
        * actions above, and we restored a session, then we will consider the
@@ -652,13 +660,13 @@ ptyxis_application_command_line (GApplication            *app,
       tab = ptyxis_tab_new (profile);
       terminal = ptyxis_tab_get_terminal (tab);
 
-      if (window == NULL || !did_restore || force_working_directory)
+      if (window == NULL || !did_restore)
         {
           window = ptyxis_window_new_empty ();
           ptyxis_application_apply_default_size (self, terminal);
         }
 
-      ptyxis_tab_set_initial_working_directory_uri (tab, cwd_uri, force_working_directory);
+      ptyxis_tab_set_initial_working_directory_uri (tab, cwd_uri, restore_in_background);
       ptyxis_tab_set_title_prefix (tab, title);
       ptyxis_tab_set_ignore_osc_title (tab, should_ignore_osc_title (self, title));
       ptyxis_window_add_tab (window, tab);
@@ -667,6 +675,9 @@ ptyxis_application_command_line (GApplication            *app,
       maybe_maximize_or_fullscreen (self, window);
 
       gtk_window_present (GTK_WINDOW (window));
+
+      if (restore_in_background && !is_standalone (self))
+        ptyxis_application_restore (self, TRUE);
     }
   else
     {
