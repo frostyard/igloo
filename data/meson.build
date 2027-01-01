@@ -1,6 +1,6 @@
 if app_is_igloo
   app_name = app_is_snow_terminal ? 'Terminal' : 'Igloo'
-  app_comment = 'A terminal for nsl machines and containers'
+  app_comment = 'Use your computer, containers and Linux machines from the command line'
 elif app_is_builder
   app_name = 'Builder Terminal'
 elif app_is_generic

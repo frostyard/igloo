@@ -4,11 +4,11 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <name>@APP_NAME@</name>
-  <summary>Terminal for nsl machines and containers</summary>
+  <summary>Command line for your computer, containers and Linux machines</summary>
   <description>
     <p>
-      Igloo is a terminal for GNOME that opens nsl machines, WSL-style Linux
-      machines on atomic Linux hosts, the way it opens containers. Pick a
+      Igloo is a terminal for your own computer that opens nsl machines,
+      WSL-style Linux machines on atomic Linux hosts, the way it opens containers. Pick a
       machine from the New Tab menu, or create, configure and remove machines
       in Preferences.
     </p>

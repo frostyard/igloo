@@ -1469,7 +1469,7 @@ ptyxis_application_about (GSimpleAction *action,
 #if APP_IS_IGLOO
   /* Igloo is a fork of Ptyxis; credit it where people will look */
   adw_about_dialog_set_comments (ADW_ABOUT_DIALOG (dialog),
-                                 _("A terminal for nsl machines and containers, based on Ptyxis by Christian Hergert."));
+                                 _("A terminal for your computer, containers and Linux machines, based on Ptyxis by Christian Hergert."));
   adw_about_dialog_add_credit_section (ADW_ABOUT_DIALOG (dialog), _("Ptyxis by"), ptyxis_developers);
   adw_about_dialog_add_link (ADW_ABOUT_DIALOG (dialog), _("Ptyxis"), "https://gitlab.gnome.org/chergert/ptyxis");
 #endif
