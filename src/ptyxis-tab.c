@@ -85,6 +85,7 @@ struct _PtyxisTab
   guint                    ignore_osc_title : 1;
   guint                    ignore_snapshot : 1;
   guint                    force_working_directory : 1;
+  guint                    host_session : 1;
 
   guint                    inhibit_cookie;
 };
@@ -568,6 +569,7 @@ ptyxis_tab_respawn (PtyxisTab *self)
     }
 
   self->state = PTYXIS_TAB_STATE_SPAWNING;
+  self->host_session = g_strcmp0 (ptyxis_ipc_container_get_provider (container), "session") == 0;
 
   pty = vte_terminal_get_pty (VTE_TERMINAL (self->terminal));
 
@@ -2335,13 +2337,16 @@ ptyxis_tab_query_working_directory_from_agent (PtyxisTab *self)
 
   g_return_val_if_fail (PTYXIS_IS_TAB (self), NULL);
 
-  if (self->process == NULL)
+  if (!self->host_session || self->state != PTYXIS_TAB_STATE_RUNNING ||
+      self->process == NULL ||
+      ptyxis_terminal_get_current_container_runtime (self->terminal) != NULL ||
+      !(pty = vte_terminal_get_pty (VTE_TERMINAL (self->terminal))))
     return NULL;
 
-  pty = vte_terminal_get_pty (VTE_TERMINAL (self->terminal));
   pty_fd = vte_pty_get_fd (pty);
   fd_list = g_unix_fd_list_new ();
-  handle = g_unix_fd_list_append (fd_list, pty_fd, NULL);
+  if ((handle = g_unix_fd_list_append (fd_list, pty_fd, NULL)) < 0)
+    return NULL;
 
   if (ptyxis_ipc_process_call_get_working_directory_sync (self->process,
                                                           g_variant_new_handle (handle),

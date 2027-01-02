@@ -160,6 +160,10 @@ opened from a machine tab at `/mnt/host/var/home/you/src` starts in
 `/var/home/you/src`. Links clicked in a machine tab that point below
 `/mnt/host` open the host file they name.
 
+When opening a machine tab from a host tab without an OSC 7 directory,
+Igloo asks the host agent for the foreground process's directory. The
+profile's directory setting still applies.
+
 The nsl machine images report the shell's directory with OSC 7 through
 `/etc/profile.d/nsl-osc7.sh`, so a new tab opened from a machine tab starts in
 its current directory.
