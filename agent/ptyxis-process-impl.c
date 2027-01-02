@@ -30,6 +30,7 @@
 
 #include "ptyxis-agent-compat.h"
 #include "ptyxis-agent-impl.h"
+#include "ptyxis-agent-util.h"
 #include "ptyxis-process-impl.h"
 
 struct _PtyxisProcessImpl
@@ -323,11 +324,8 @@ ptyxis_process_impl_handle_get_working_directory (PtyxisIpcProcess      *process
   else
     pid = self->pid;
 
-  if (pid > 0)
+  if (pid > 0 && !ptyxis_agent_is_sandboxed ())
     {
-      /* TODO: This might need alternatives for non-Linux based kernels,
-       *       if that matters at all in places where it can be used.
-       */
       g_autofree char *proc_path = g_strdup_printf ("/proc/%d/cwd", pid);
       g_autofree char *cwd = g_file_read_link (proc_path, NULL);
 
@@ -341,10 +339,10 @@ ptyxis_process_impl_handle_get_working_directory (PtyxisIpcProcess      *process
         }
     }
 
-  ptyxis_ipc_process_complete_get_working_directory (process,
-                                                     g_steal_pointer (&invocation),
-                                                     NULL,
-                                                     "/");
+  g_dbus_method_invocation_return_error_literal (g_steal_pointer (&invocation),
+                                                 G_IO_ERROR,
+                                                 G_IO_ERROR_NOT_FOUND,
+                                                 "Working directory unavailable");
 
   return TRUE;
 }

@@ -623,6 +623,38 @@ ptyxis_window_tab_overview_create_tab_cb (PtyxisWindow   *self,
 }
 
 static void
+ptyxis_window_apply_machine_tab_directory (PtyxisWindow *self,
+                                           PtyxisTab    *tab)
+{
+  PtyxisTab *active_tab = ptyxis_window_get_active_tab (self);
+  PtyxisProfile *profile = ptyxis_tab_get_profile (tab);
+  g_autoptr(PtyxisIpcContainer) destination = NULL;
+  g_autofree char *uri = NULL;
+  g_autofree char *path = NULL;
+
+  if (active_tab == NULL ||
+      ptyxis_profile_get_preserve_directory (profile) == PTYXIS_PRESERVE_DIRECTORY_NEVER ||
+      (uri = ptyxis_tab_dup_previous_working_directory_uri (tab)) != NULL)
+    return;
+
+  if (!(destination = ptyxis_tab_dup_container (tab)))
+    {
+      g_autofree char *id = ptyxis_profile_dup_default_container (profile);
+
+      destination = ptyxis_application_lookup_container (PTYXIS_APPLICATION_DEFAULT, id);
+    }
+
+  /* If the host shell didn't send OSC 7, try its foreground process's
+   * directory. Leave the mapping into the guest to the nsl container.
+   */
+  if (destination != NULL &&
+      g_strcmp0 (ptyxis_ipc_container_get_provider (destination), "nsl") == 0 &&
+      (path = ptyxis_tab_query_working_directory_from_agent (active_tab)) &&
+      (uri = g_filename_to_uri (path, NULL, NULL)))
+    ptyxis_tab_set_previous_working_directory_uri (tab, uri);
+}
+
+static void
 ptyxis_window_new_tab_action (GtkWidget  *widget,
                               const char *action_name,
                               GVariant   *param)
@@ -651,6 +683,7 @@ ptyxis_window_new_tab_action (GtkWidget  *widget,
         ptyxis_tab_set_container (tab, container);
     }
 
+  ptyxis_window_apply_machine_tab_directory (self, tab);
   ptyxis_window_add_tab (self, tab);
   ptyxis_window_set_active_tab (self, tab);
   ptyxis_tab_grab_focus (tab);
