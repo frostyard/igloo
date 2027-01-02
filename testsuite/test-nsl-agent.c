@@ -399,8 +399,9 @@ test_guest_script (void)
   g_autoptr(PtyxisNslContainer) container = ptyxis_nsl_container_new (nsl, "sandbox", TRUE);
   g_autofree char *dir = g_build_filename (root, "a dir  with * spaces", NULL);
   g_autofree char *missing = g_build_filename (root, "missing", NULL);
-  g_autofree char *expected_dir = g_strconcat (dir, "\n", NULL);
-  g_autofree char *expected_home = g_strconcat (home, "\n", NULL);
+  const char ready[] = "\033]666;vte.ext.igloo.nsl-ready=true\033\\";
+  g_autofree char *expected_dir = g_strconcat (ready, dir, "\n", NULL);
+  g_autofree char *expected_home = g_strconcat (ready, home, "\n", NULL);
   const char * const literal[] = { "printf", "[%s]", "a b", "*", "$(echo x)", "; true", "", NULL };
   const char * const pwd[] = { "pwd", "-P", NULL };
   const char * const absent[] = { "no-such-shell", NULL };
@@ -411,9 +412,11 @@ test_guest_script (void)
   g_dbus_interface_skeleton_export (G_DBUS_INTERFACE_SKELETON (container), bus, "/container", &error);
   g_assert_no_error (error);
 
-  /* Arguments arrive as they were, with no shell reading them */
+  /* The guest marks the handoff before the command writes any output. */
+  /* Arguments arrive as they were, with no shell reading them. */
   output = spawn_output (container, dir, literal);
-  g_assert_cmpstr (output, ==, "[a b][*][$(echo x)][; true][]");
+  g_assert_true (g_str_has_prefix (output, ready));
+  g_assert_cmpstr (output + strlen (ready), ==, "[a b][*][$(echo x)][; true][]");
   g_clear_pointer (&output, g_free);
 
   output = spawn_output (container, dir, pwd);
@@ -432,7 +435,8 @@ test_guest_script (void)
 
   /* A program the machine does not have gives the login shell */
   output = spawn_output (container, dir, absent);
-  g_assert_cmpstr (output, ==, "-l\n");
+  g_assert_true (g_str_has_prefix (output, ready));
+  g_assert_cmpstr (output + strlen (ready), ==, "-l\n");
 
   g_dbus_interface_skeleton_unexport (G_DBUS_INTERFACE_SKELETON (container));
   g_assert_cmpint (g_rmdir (dir), ==, 0);

@@ -67,6 +67,7 @@ static const char guest_script[] =
   "if [ -z \"$1\" ] || ! cd \"$1\" 2>/dev/null; then cd 2>/dev/null || cd /; fi\n"
   "shift\n"
   "command -v \"$1\" >/dev/null 2>&1 || set -- \"${SHELL:-/bin/sh}\" -l\n"
+  "printf '\\033]666;" PTYXIS_NSL_READY_TERMPROP "=true\\033\\\\'\n"
   "exec \"$@\"\n";
 
 /* Environment the terminal sets for the guest that should not be passed
