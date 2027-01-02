@@ -24,6 +24,9 @@
 
 G_BEGIN_DECLS
 
+/* Sent on the PTY by Igloo's guest wrapper just before it execs. */
+#define PTYXIS_NSL_READY_TERMPROP "vte.ext.igloo.nsl-ready"
+
 /* Machines see shared host trees under this prefix. */
 #define PTYXIS_NSL_HOST_PREFIX "/mnt/host"
 

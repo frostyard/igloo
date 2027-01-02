@@ -34,6 +34,7 @@
 #include "ptyxis-application.h"
 #include "ptyxis-enums.h"
 #include "ptyxis-inspector.h"
+#include "ptyxis-nsl.h"
 #include "ptyxis-tab-monitor.h"
 #include "ptyxis-tab-notify.h"
 #include "ptyxis-tab-private.h"
@@ -66,6 +67,8 @@ struct _PtyxisTab
   char                    *initial_title;
   GdkTexture              *cached_texture;
   AdwBanner               *banner;
+  GtkLabel                *machine_starting;
+  char                    *machine_name;
   GtkScrolledWindow       *scrolled_window;
   PtyxisTerminal          *terminal;
   char                    *command_line;
@@ -377,6 +380,7 @@ ptyxis_tab_wait_cb (GObject      *object,
   AdwTabPage *page = NULL;
   GtkWidget *tab_view;
   gboolean is_front = FALSE;
+  gboolean was_starting_machine;
   int exit_code;
 
   g_assert (PTYXIS_IS_APPLICATION (app));
@@ -400,6 +404,9 @@ ptyxis_tab_wait_cb (GObject      *object,
   else
     self->state = PTYXIS_TAB_STATE_FAILED;
 
+  was_starting_machine = gtk_widget_get_visible (GTK_WIDGET (self->machine_starting));
+  gtk_widget_set_visible (GTK_WIDGET (self->machine_starting), FALSE);
+
   if (self->forced_exit)
     return;
 
@@ -416,6 +423,8 @@ ptyxis_tab_wait_cb (GObject      *object,
       adw_banner_set_button_label (self->banner, _("_Restart"));
       gtk_actionable_set_action_name (GTK_ACTIONABLE (self->banner), "tab.respawn");
       gtk_widget_set_visible (GTK_WIDGET (self->banner), TRUE);
+      if (was_starting_machine)
+        g_object_notify_by_pspec (G_OBJECT (self), properties[PROP_TITLE]);
       return;
     }
 
@@ -447,6 +456,10 @@ ptyxis_tab_wait_cb (GObject      *object,
   if ((self->command == NULL || self->state == PTYXIS_TAB_STATE_FAILED) &&
       (g_get_monotonic_time () - self->respawn_time) < (G_USEC_PER_SEC/2) &&
       !ptyxis_tab_monitor_get_has_pressed_key (self->monitor))
+    exit_action = PTYXIS_EXIT_ACTION_NONE;
+
+  /* A machine may take a long time to fail, before there is a guest command. */
+  if (was_starting_machine && self->state == PTYXIS_TAB_STATE_FAILED)
     exit_action = PTYXIS_EXIT_ACTION_NONE;
 
   switch (exit_action)
@@ -497,6 +510,11 @@ ptyxis_tab_spawn_cb (GObject      *object,
       const char *profile_uuid = ptyxis_profile_get_uuid (self->profile);
 
       self->state = PTYXIS_TAB_STATE_FAILED;
+      if (gtk_widget_get_visible (GTK_WIDGET (self->machine_starting)))
+        {
+          gtk_widget_set_visible (GTK_WIDGET (self->machine_starting), FALSE);
+          g_object_notify_by_pspec (G_OBJECT (self), properties[PROP_TITLE]);
+        }
 
       vte_terminal_feed (VTE_TERMINAL (self->terminal), error->message, -1);
       vte_terminal_feed (VTE_TERMINAL (self->terminal), "\r\n", -1);
@@ -541,6 +559,7 @@ ptyxis_tab_respawn (PtyxisTab *self)
             self->state == PTYXIS_TAB_STATE_FAILED);
 
   gtk_widget_set_visible (GTK_WIDGET (self->banner), FALSE);
+  g_clear_pointer (&self->machine_name, g_free);
 
   app = PTYXIS_APPLICATION_DEFAULT;
   profile_uuid = ptyxis_profile_get_uuid (self->profile);
@@ -594,6 +613,12 @@ ptyxis_tab_respawn (PtyxisTab *self)
       pty = new_pty;
     }
 
+  if (g_strcmp0 (ptyxis_ipc_container_get_provider (container), "nsl") == 0)
+    {
+      self->machine_name = g_strdup (ptyxis_ipc_container_get_display_name (container));
+      gtk_widget_set_visible (GTK_WIDGET (self->machine_starting), TRUE);
+    }
+
   cwd_uri = self->previous_working_directory_uri;
   if (self->initial_working_directory_uri)
     cwd_uri = self->initial_working_directory_uri;
@@ -623,7 +648,12 @@ ptyxis_tab_respawn_action (GtkWidget  *widget,
 
   if (self->state == PTYXIS_TAB_STATE_FAILED ||
       self->state == PTYXIS_TAB_STATE_EXITED)
-    ptyxis_tab_respawn (self);
+    {
+      ptyxis_tab_respawn (self);
+
+      if (gtk_widget_get_visible (GTK_WIDGET (self->machine_starting)))
+        ptyxis_tab_grab_focus (self);
+    }
 }
 
 
@@ -1208,6 +1238,7 @@ ptyxis_tab_dispose (GObject *object)
   g_clear_pointer (&self->previous_working_directory_uri, g_free);
   g_clear_pointer (&self->title_prefix, g_free);
   g_clear_pointer (&self->initial_title, g_free);
+  g_clear_pointer (&self->machine_name, g_free);
   g_clear_pointer (&self->command, g_strfreev);
   g_clear_pointer (&self->command_line, g_free);
   g_clear_pointer (&self->program_name, g_free);
@@ -1478,6 +1509,7 @@ ptyxis_tab_class_init (PtyxisTabClass *klass)
   gtk_widget_class_set_css_name (widget_class, "ptyxistab");
 
   gtk_widget_class_bind_template_child (widget_class, PtyxisTab, banner);
+  gtk_widget_class_bind_template_child (widget_class, PtyxisTab, machine_starting);
   gtk_widget_class_bind_template_child (widget_class, PtyxisTab, terminal);
   gtk_widget_class_bind_template_child (widget_class, PtyxisTab, scrolled_window);
 
@@ -1500,6 +1532,21 @@ ptyxis_tab_class_init (PtyxisTabClass *klass)
 }
 
 static void
+ptyxis_tab_machine_ready_cb (PtyxisTab   *self,
+                             int          prop,
+                             VteTerminal *terminal)
+{
+  if (gtk_widget_get_visible (GTK_WIDGET (self->machine_starting)))
+    {
+      /* The change still signals readiness if the command immediately resets
+       * the terminal and clears the value in the same batch of output.
+       */
+      gtk_widget_set_visible (GTK_WIDGET (self->machine_starting), FALSE);
+      g_object_notify_by_pspec (G_OBJECT (self), properties[PROP_TITLE]);
+    }
+}
+
+static void
 ptyxis_tab_init (PtyxisTab *self)
 {
   GtkEventController *controller;
@@ -1509,6 +1556,12 @@ ptyxis_tab_init (PtyxisTab *self)
   self->uuid = g_uuid_string_random ();
 
   gtk_widget_init_template (GTK_WIDGET (self));
+
+  gtk_label_set_text (self->machine_starting, _("Starting machine…"));
+  g_signal_connect_swapped (self->terminal,
+                            "termprop-changed::" PTYXIS_NSL_READY_TERMPROP,
+                            G_CALLBACK (ptyxis_tab_machine_ready_cb),
+                            self);
 
   ptyxis_tab_notify_init (&self->notify, self);
 
@@ -1627,6 +1680,9 @@ ptyxis_tab_dup_title (PtyxisTab *self)
 
   g_return_val_if_fail (PTYXIS_IS_TAB (self), NULL);
 
+  if (gtk_widget_get_visible (GTK_WIDGET (self->machine_starting)))
+    return g_strdup (self->machine_name);
+
   gstr = g_string_new (self->title_prefix);
 
   if (!self->ignore_osc_title)
@@ -1646,7 +1702,7 @@ ptyxis_tab_dup_title (PtyxisTab *self)
     }
 
   if (gstr->len == 0)
-    g_string_append (gstr, _("Terminal"));
+    g_string_append (gstr, self->machine_name ? self->machine_name : _("Terminal"));
 
   if (self->state == PTYXIS_TAB_STATE_EXITED)
     g_string_append_printf (gstr, " (%s)", _("Exited"));

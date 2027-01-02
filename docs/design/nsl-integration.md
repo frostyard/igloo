@@ -39,11 +39,14 @@ Igloo adds to the agent:
   systemd loads only to answer a query never counts. It never polls: an `nsl list` against a running VM counts
   as activity and would keep the VM from idling.
 - `PtyxisNslContainer` (`agent/ptyxis-nsl-container.c`) spawns terminals with
-  `nsl run -m NAME --cd / -- env VARS… /bin/sh -c SCRIPT DIR ARGV…`. nsl only
+  `nsl run -m NAME --cd / -- env VARS… /bin/sh -c SCRIPT ptyxis-nsl DIR ARGV…`. nsl only
   forwards terminal and locale variables, so `env` carries the rest
   (`VTE_VERSION`, `PTYXIS_PROFILE`, proxies). The script changes to the
   requested directory, or to the guest home, and starts the account's login
-  shell when the requested program is missing in the machine.
+  shell when the requested program is missing in the machine. The guest
+  script sends a VTE terminal property (OSC 666) just before executing the
+  command, so the tab can distinguish guest handoff from starting `nsl run`
+  on the host.
 - `org.gnome.Ptyxis.Machines` (`agent/ptyxis-machines-impl.c`, interface in
   `agent/org.gnome.Ptyxis.Agent.xml`) lists machines, the VMs beside them with
   their state and data-disk size, and images, reads and writes `nsl.conf`, and
@@ -88,6 +91,9 @@ listed in parentheses in their order.
 
 - **New Tab menu.** The dropdown next to the new tab button lists nsl
   machines in a *Machines* section and ends with *Manage Machines…*.
+  While a machine starts, the tab shows its name and *Starting machine…*.
+  The notice is outside the terminal buffer and clears when the guest takes
+  over or the launch fails.
 - **Profiles and sessions.** A profile's *Default Container* can be an nsl
   machine, and pinned or restored tabs reopen in their machine. New tabs keep
   the current machine as they keep the current container.

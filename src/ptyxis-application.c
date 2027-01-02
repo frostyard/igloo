@@ -30,6 +30,7 @@
 #include "ptyxis-application.h"
 #include "ptyxis-build-ident.h"
 #include "ptyxis-client.h"
+#include "ptyxis-nsl.h"
 #include "ptyxis-palette.h"
 #include "ptyxis-preferences-window.h"
 #include "ptyxis-session.h"
@@ -1214,6 +1215,10 @@ ptyxis_application_init (PtyxisApplication *self)
   g_application_set_option_context_summary (G_APPLICATION (self), summary->str);
 
   self->system_font_name = g_strdup ("Monospace 11");
+
+  vte_install_termprop (PTYXIS_NSL_READY_TERMPROP,
+                        VTE_PROPERTY_BOOL,
+                        VTE_PROPERTY_FLAG_EPHEMERAL);
 }
 
 static void
